@@ -51,3 +51,13 @@ test_that("Write COPC",
   ans = exec(pipeline, on = o)
   expect_equal(ans$npoints, 577636L, tolerance = 0.000002) # 36 or 37
 })
+
+test_that("rewriting a COPC file does not duplicate the .copc suffix (#330)",
+{
+  f = system.file("extdata", "Topography.las", package = "lasR")
+  d = tempfile()
+  dir.create(file.path(d, "out"), recursive = TRUE)
+  copc1 = exec(write_copc(file.path(d, "*.copc.laz")), on = f)
+  copc2 = exec(write_copc(file.path(d, "out", "*.copc.laz")), on = copc1)
+  expect_equal(basename(copc2), "Topography.copc.laz")
+})

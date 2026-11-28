@@ -63,6 +63,15 @@ static std::string filename_from_url(const std::string& url)
   return name;
 }
 
+// File stem without the .copc suffix (e.g. tile.copc.laz -> tile) #330
+static std::string chunk_stem(const std::filesystem::path& file)
+{
+  std::string name = file.stem().string();
+  if (name.size() > 5 && name.substr(name.size() - 5) == ".copc")
+    name = name.substr(0, name.size() - 5);
+  return name;
+}
+
 bool FileCollection::read(const std::vector<std::string>& files, bool progress)
 {
   if (files.size() == 0)
@@ -771,7 +780,7 @@ bool FileCollection::get_chunk_regular(int i, Chunk& chunk) const
     if (is_remote_path(filepath))
       chunk.name = filename_from_url(filepath);
     else
-      chunk.name = files[i].stem().string();
+      chunk.name = chunk_stem(files[i]);
   }
   else
   {
@@ -855,7 +864,7 @@ bool FileCollection::get_chunk_with_query(int i, Chunk& chunk) const
   if (get_number_files() == 1)
   {
     chunk.main_files.push_back(files[0].string());
-    chunk.name = files[0].stem().string() + "_" + std::to_string(i);
+    chunk.name = chunk_stem(files[0]) + "_" + std::to_string(i);
     return true;
   }
 
@@ -864,7 +873,7 @@ bool FileCollection::get_chunk_with_query(int i, Chunk& chunk) const
   {
     int index = indexes[0];
     chunk.main_files.push_back(files[index].string());
-    chunk.name = files[index].stem().string() + "_" + std::to_string(i);
+    chunk.name = chunk_stem(files[index]) + "_" + std::to_string(i);
     return true;
   }
 
@@ -872,7 +881,7 @@ bool FileCollection::get_chunk_with_query(int i, Chunk& chunk) const
   for (auto index : indexes)
   {
     chunk.main_files.push_back(files[index].string());
-    if (chunk.name.empty()) chunk.name = files[index].stem().string() + "_" + std::to_string(i);
+    if (chunk.name.empty()) chunk.name = chunk_stem(files[index]) + "_" + std::to_string(i);
   }
 
   // We search the file that contains the centroid of the query to assign a name to the query
@@ -881,7 +890,7 @@ bool FileCollection::get_chunk_with_query(int i, Chunk& chunk) const
   if (!indexes.empty())
   {
     int index = indexes[0];
-    chunk.name = files[index].stem().string() + "_" + std::to_string(i);
+    chunk.name = chunk_stem(files[index]) + "_" + std::to_string(i);
   }
 
   // We perform a query again with buffered shape to get the other files in the buffer

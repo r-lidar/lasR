@@ -6,6 +6,7 @@
 - New: filter operator `%outside%`, e.g. `Z %outside% 1 4` retains the points with `Z < 1` or `Z > 4`.
 - Fix: `drop_z_between()` retained no points. It now retains the points outside `[x, y]`.
 - Doc: `%between%` is documented as inclusive on the lower bound and exclusive on the upper bound (`[x, y[`), unlike `keep_z_between()` which is inclusive on both bounds. #287
+- Fix: writing COPC files read from COPC files with `*` in the output name produced `.copc.copc.laz` files. The `.copc` suffix is now removed from chunk names. #330
 
 # lasR 0.22
 
