@@ -3,6 +3,9 @@
 - New: output file names of all stages accept tags, replaced for each chunk: `{CHUNKNAME}` (equivalent to `*`), `{XCENTER}`, `{YCENTER}`, `{XMIN}`, `{XMAX}`, `{YMIN}`, `{YMAX}`, e.g. `write_las("folder/{XCENTER}_{YCENTER}.las")` or `rasterize(1, "max", ofile = "folder/{XMIN}_{YMIN}_chm.tif")`. #97
 - New: `write_cog()` copies a raster produced by another stage into a Cloud Optimized GeoTIFF once all chunks are processed. #372
 - New: raster stages accept a `.vrt` output file, e.g. `rasterize(1, "min", ofile = "folder/dtm.vrt")`. One file is written per chunk (`folder/<chunk>_dtm.tif`) and they are combined into a GDAL virtual raster at the end. `write_cog()` accepts sources written in one file per chunk, with a `*` or a `.vrt`.
+- New: filter operator `%outside%`, e.g. `Z %outside% 1 4` retains the points with `Z < 1` or `Z > 4`.
+- Fix: `drop_z_between()` retained no points. It now retains the points outside `[x, y]`.
+- Doc: `%between%` is documented as inclusive on the lower bound and exclusive on the upper bound (`[x, y[`), unlike `keep_z_between()` which is inclusive on both bounds. #287
 
 # lasR 0.22
 

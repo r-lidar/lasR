@@ -3,18 +3,26 @@
 #' Filters are strings used in the `filter` argument of `lasR` stages to process only the points of
 #' interest. Filters follow the format 'Attribute condition value(s)', e.g.: `Z > 2`, `Intensity < 155`,
 #' `Classification == 2`, or `ReturnNumber == 1`. \cr\cr
-#' The available conditions include `>`, `<`, `>=`, `<=`, `==`, `!=`, `%in%`, `%out%`, and `%between%`.
+#' The available conditions include `>`, `<`, `>=`, `<=`, `==`, `!=`, `%in%`, `%out%`, `%between%` and `%outside%`.
 #' The supported attributes are any names of the attributes of the point cloud such as `X`, `Y`, `Z`, `Intensity`,
 #' `gpstime`, `UserData`, `ReturnNumber`, `ScanAngle`, `Amplitude` and so on.\cr\cr
-#' Valid filter strings are e.g. `Z > 2.5`, `UserData == 2`, `Classification %in% 1 2 3`, `Z %between 1 4`.
-#' Multiple conditions can be combined with `c("Z >= 1", "Z <= 4)`.\cr\cr
+#' Valid filter strings are e.g. `Z > 2.5`, `UserData == 2`, `Classification %in% 1 2 3`, `Z %between% 1 4`.
+#' Multiple conditions can be combined with `c("Z >= 1", "Z <= 4")`. A point is retained only if it
+#' satisfies all the conditions.\cr\cr
+#' `%between%` is inclusive on the lower bound and exclusive on the upper bound: `Z %between% 1 4`
+#' retains the points with `1 <= Z < 4`, i.e. the interval \[1, 4\[. To include both bounds, use two
+#' conditions such as `c("Z >= 1", "Z <= 4")`. `%outside%` is the complement of the closed interval:
+#' `Z %outside% 1 4` retains the points with `Z < 1` or `Z > 4`.\cr\cr
 #' Note that filters never fail. If a filter references an attribute not present in the point cloud
 #' (e.g., `Intensity < 50` in a point cloud without intensity data), the attribute is treated as if it
-#' has a value of 0. This behavior can impact conditions like `Intensity < 50` where all points would pass
+#' has a value of 0. This behavior can impact conditions with typos like `Itensity < 50` where all points would pass
 #' the test.\cr\cr
 #' For convenience, the most commonly used filters have corresponding helper functions that return
 #' the appropriate filter string. Points that satisfy the specified condition **are retained** for
 #' processing, while others are ignored for the current stage.
+#' Note that, unlike the `%between%` operator, `keep_z_between(x, y)` is inclusive on both bounds
+#' (`Z >= x` and `Z <= y`), i.e. \[x, y\], and `drop_z_between(x, y)` retains its complement
+#' (`Z %outside% x y`).
 #'
 #' @param x,y numeric or integer as a function of the filter used.
 #' @param e1,e2 lasR objects.
@@ -89,7 +97,7 @@ keep_z_between = function(x,y) { make_filter(c(paste("Z >=", x[1]), paste("Z <="
 
 #' @rdname filters
 #' @export
-drop_z_between = function(x,y) { make_filter(c(paste("Z <", x[1]), paste("Z >", y[1]))) }
+drop_z_between = function(x,y) { make_filter(paste("Z %outside%", x[1], y[1])) }
 
 #' @rdname filters
 #' @export
@@ -163,7 +171,8 @@ validate_filter <- function(condition, allow_laslib_filter)
     "different" = "^([A-Za-z_]+)\\s*!=\\s*(-?[0-9.]+)$",
     "in" = "^([A-Za-z_]+)\\s*%in%\\s*(-?[0-9.]+(?:\\s+-?[0-9.]+)*)$",
     "out" = "^([A-Za-z_]+)\\s*%out%\\s*(-?[0-9.]+(?:\\s+-?[0-9.]+)*)$",
-    "between" = "^([A-Za-z_]+)\\s*%between%\\s*(-?[0-9.]+)\\s+(-?[0-9.]+)$"
+    "between" = "^([A-Za-z_]+)\\s*%between%\\s*(-?[0-9.]+)\\s+(-?[0-9.]+)$",
+    "outside" = "^([A-Za-z_]+)\\s*%outside%\\s*(-?[0-9.]+)\\s+(-?[0-9.]+)$"
   )
 
   attribute_mapping <- list(
@@ -221,6 +230,9 @@ validate_filter <- function(condition, allow_laslib_filter)
       }
       if (type == "between") {
         return(paste0("-lasr_", attribute, "_between ", values[1], " ", values[2]))
+      }
+      if (type == "outside") {
+        return(paste0("-lasr_", attribute, "_outside ", values[1], " ", values[2]))
       }
       if (type == "equal") {
         return(paste0("-lasr_", attribute, "_equal ", values[1]))

@@ -62,6 +62,28 @@ private:
   double above;
 };
 
+class ConditionKeepOutside : public Condition
+{
+public:
+  ConditionKeepOutside(const std::string& attribute_name, double below, double above) : Condition(attribute_name)
+  {
+    if (below > above)
+    {
+      this->below = above;
+      this->above = below;
+    }
+    else
+    {
+      this->below = below;
+      this->above = above;
+    }
+  }
+  inline bool filter(const Point* point) { double v = read(point); return (v >= below) && (v <= above);  }
+private:
+  double below;
+  double above;
+};
+
 class ConditionKeepEqual : public Condition
 {
 public:
@@ -208,7 +230,7 @@ Condition* FilterParser::parse(const std::string& condition) const
   if (condition[0] == '-')
     return nullptr;
 
-  static const std::vector<std::string> operators = {"%between%", "%in%", "%out%", "==", "!=", ">=", "<=", ">", "<"};
+  static const std::vector<std::string> operators = {"%between%", "%outside%", "%in%", "%out%", "==", "!=", ">=", "<=", ">", "<"};
 
   // Find the operator in the condition
   std::string op;
@@ -278,6 +300,13 @@ Condition* FilterParser::parse(const std::string& condition) const
     std::vector<std::string> values = split(rhs, ' ');
     if (values.size() != 2) throw std::invalid_argument("Invalid condition: %between% must have two values");
     return new ConditionKeepBetween(lhs, std::stod(values[0]), std::stod(values[1]));
+  }
+  else if (op == "%outside%")
+  {
+    // Expect two values for "outside"
+    std::vector<std::string> values = split(rhs, ' ');
+    if (values.size() != 2) throw std::invalid_argument("Invalid condition: %outside% must have two values");
+    return new ConditionKeepOutside(lhs, std::stod(values[0]), std::stod(values[1]));
   }
 
   throw std::invalid_argument("Invalid condition: unsupported operator");
