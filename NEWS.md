@@ -7,6 +7,7 @@
 - Fix: `drop_z_between()` retained no points. It now retains the points outside `[x, y]`.
 - Doc: `%between%` is documented as inclusive on the lower bound and exclusive on the upper bound (`[x, y[`), unlike `keep_z_between()` which is inclusive on both bounds. #287
 - Fix: writing COPC files read from COPC files with `*` in the output name produced `.copc.copc.laz` files. The `.copc` suffix is now removed from chunk names. #330
+- New: `independent_files` processing option, e.g. `exec(pipeline, on = files, with = list(independent_files = TRUE))`. Each file is processed as a separate job using only its own points, even when files overlap (e.g. separate acquisitions of the same area). Available in R execution options, the C++/Python pipeline setter and the JSON processing options. #234
 
 # lasR 0.22
 
