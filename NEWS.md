@@ -4,10 +4,10 @@
 - New: `write_cog()` copies a raster produced by another stage into a Cloud Optimized GeoTIFF once all chunks are processed. #372
 - New: raster stages accept a `.vrt` output file, e.g. `rasterize(1, "min", ofile = "folder/dtm.vrt")`. One file is written per chunk (`folder/<chunk>_dtm.tif`) and they are combined into a GDAL virtual raster at the end. `write_cog()` accepts sources written in one file per chunk, with a `*` or a `.vrt`.
 - New: filter operator `%outside%`, e.g. `Z %outside% 1 4` retains the points with `Z < 1` or `Z > 4`.
+- New: `independent_files` processing option, e.g. `exec(pipeline, on = files, with = list(independent_files = TRUE))`. Each file is processed as a separate job using only its own points, even when files overlap (e.g. separate acquisitions of the same area). Available in R execution options, the C++/Python pipeline setter and the JSON processing options. #234
 - Fix: `drop_z_between()` retained no points. It now retains the points outside `[x, y]`.
 - Doc: `%between%` is documented as inclusive on the lower bound and exclusive on the upper bound (`[x, y[`), unlike `keep_z_between()` which is inclusive on both bounds. #287
 - Fix: writing COPC files read from COPC files with `*` in the output name produced `.copc.copc.laz` files. The `.copc` suffix is now removed from chunk names. #330
-- New: `independent_files` processing option, e.g. `exec(pipeline, on = files, with = list(independent_files = TRUE))`. Each file is processed as a separate job using only its own points, even when files overlap (e.g. separate acquisitions of the same area). Available in R execution options, the C++/Python pipeline setter and the JSON processing options. #234
 
 # lasR 0.22
 

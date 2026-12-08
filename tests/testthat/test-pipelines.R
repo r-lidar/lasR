@@ -83,3 +83,50 @@ test_that("processor does not fails without reader",
   expect_error(exec(local_maximum(10) + reader_las(), on = f),  "not preceded by a reader stage")
   expect_error(exec(hulls() + reader_las(), on = f),  "A 'reader' stage is missing or is at an incorrect position in the pipeline")
 })
+
+test_that("independent_files processes overlapping files separately",
+{
+  points <- expand.grid(X = c(0, 1, 2), Y = c(0, 1, 2))
+  files <- file.path(tempdir(), c("survey_2023.las", "survey_2024.las"))
+  for (i in 1:2)
+  {
+    points$Z <- 100 * i
+    exec(set_crs(32617) + write_las(files[i]), points)
+  }
+
+  pipeline <- summarise(metrics = c("count", "z_mean"))
+  ans <- exec(pipeline, files)
+  expect_equal(ans$npoints, 36)
+
+  ans <- exec(pipeline, files, independent_files = TRUE)
+  expect_equal(ans$npoints, 18)
+  expect_equal(ans$metrics$count, c(9, 9))
+  expect_equal(ans$metrics$z_mean, c(100, 200))
+
+  out <- exec(write_las(file.path(tempdir(), "*_indep.las")), files, independent_files = TRUE)
+  expect_equal(sapply(out, function(f) exec(summarise(), f)$npoints), c(9, 9), ignore_attr = TRUE)
+
+  # triangulate() requests a buffer that independent_files must override
+  out <- exec(triangulate() + write_las(file.path(tempdir(), "*_tri.las")), files, independent_files = TRUE)
+  expect_equal(sapply(out, function(f) exec(summarise(), f)$npoints), c(9, 9), ignore_attr = TRUE)
+
+  expect_error(exec(summarise(), files, independent_files = TRUE, buffer = 10), "independent_files requires buffer = 0")
+  expect_error(exec(reader_circles(1, 1, 1) + summarise(), files, independent_files = TRUE), "cannot be combined with spatial-query readers")
+
+  # Where files overlap, the raster of the last file overwrites the previous ones.
+  # The global strategy set in setup.R has precedence over 'ncores': unset it to process
+  # the files sequentially, in order, so the second file is always written last
+  strategy <- get_parallel_strategy()
+  unset_parallel_strategy()
+  on.exit(set_parallel_strategy(strategy))
+
+  pipeline <- rasterize(1, "z_mean")
+
+  # Each job reads the points of both files: mean of 100 and 200
+  ans <- exec(pipeline, files, ncores = sequential())
+  expect_equal(unique(na.omit(as.numeric(terra::values(ans)))), 150)
+
+  # Each job reads only its own file: the second one overwrites the first one
+  ans <- exec(pipeline, files, ncores = sequential(), independent_files = TRUE)
+  expect_equal(unique(na.omit(as.numeric(terra::values(ans)))), 200)
+})
