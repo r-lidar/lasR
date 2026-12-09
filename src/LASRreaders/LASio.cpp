@@ -404,6 +404,35 @@ void LASio::populate_header(Header* header, bool read_first_point)
     header->vlrs.emplace_back(vlr);
   }
 
+  // Copy EVLRs. Skip the records that are rebuilt by the writer: the COPC EPT hierarchy
+  // (copc/1000) and the projection records (LASF_Projection), already parsed into header->crs
+  // above. Also skip records LASlib consumed without keeping their payload (e.g. 'laszip encoded'
+  // or the 'LAStools' spatial index): data is null while the record length is not 0.
+  header->evlrs.reserve(lasreader->header.number_of_extended_variable_length_records);
+  for (unsigned int i = 0; i < lasreader->header.number_of_extended_variable_length_records; i++)
+  {
+    LASevlr& src = lasreader->header.evlrs[i];
+
+    if (strncmp(src.user_id, "copc", 16) == 0 && src.record_id == 1000) continue;
+    if (strncmp(src.user_id, "LASF_Projection", 16) == 0) continue;
+    if (src.record_length_after_header > 0 && src.data == nullptr) continue;
+
+    EVLR evlr;
+    evlr.reserved = src.reserved;
+    memcpy(evlr.user_id, src.user_id, 16);
+    evlr.record_id = src.record_id;
+    evlr.record_length_after_header = src.record_length_after_header;
+    memcpy(evlr.description, src.description, 32);
+
+    if (src.record_length_after_header > 0)
+    {
+      evlr.data = new unsigned char[src.record_length_after_header];
+      memcpy(evlr.data, src.data, src.record_length_after_header);
+    }
+
+    header->evlrs.emplace_back(std::move(evlr));
+  }
+
   if (read_first_point)
   {
     lasreader->read_point();
@@ -436,7 +465,16 @@ void LASio::init(const Header* header)
   version_minor = header->version_minor;
   if (version_minor == 0xFF) // Autodetect
   {
-    version_minor = (pdf >= 6) ? 4 : 2;
+    version_minor = (pdf >= 6 || !header->evlrs.empty()) ? 4 : 2;
+  }
+
+  if (!header->evlrs.empty() && version_minor < 4)
+  {
+    throw std::invalid_argument(
+        "Invalid format: EVLRs are not compatible with version < 4. "
+        "This error likely occurs because the version was enforced manually "
+        "while the header contains extended variable length records."
+    );
   }
 
   if ((pdf >= 6) && (version_minor < 4))
@@ -500,7 +538,33 @@ void LASio::init(const Header* header)
       throw std::runtime_error("VLR memory allocation failled");
 
     memcpy(data, vlr.data, vlr.record_length_after_header);
-    lasheader->add_vlr(vlr.user_id, vlr.record_id, vlr.record_length_after_header, data, TRUE, vlr.description);
+
+    // user_id and description are not necessarily null-terminated (16 and 32 chars per specs)
+    char user_id[17] = {0};
+    char description[33] = {0};
+    memcpy(user_id, vlr.user_id, 16);
+    memcpy(description, vlr.description, 32);
+    lasheader->add_vlr(user_id, vlr.record_id, vlr.record_length_after_header, data, TRUE, description);
+  }
+
+  // COPY EVLRs (written by LASlib when closing the file)
+  for (const auto& evlr : header->evlrs)
+  {
+    if (evlr.record_length_after_header > UINT32_MAX)
+      throw std::invalid_argument("EVLR too large: LASlib cannot write EVLRs larger than 4 GB");
+
+    unsigned char* data = nullptr;
+    if (evlr.record_length_after_header > 0)
+    {
+      data = new unsigned char[evlr.record_length_after_header];
+      memcpy(data, evlr.data, evlr.record_length_after_header);
+    }
+
+    char user_id[17] = {0};
+    char description[33] = {0};
+    memcpy(user_id, evlr.user_id, 16);
+    memcpy(description, evlr.description, 32);
+    lasheader->add_evlr(user_id, evlr.record_id, (I64)evlr.record_length_after_header, data, TRUE, description);
   }
 
   reset_accessor();

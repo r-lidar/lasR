@@ -2,6 +2,7 @@
 //#include "print.h"
 
 #include <cinttypes> // PRIu64
+#include <stdexcept>
 
 Header::Header()
 {
@@ -225,3 +226,168 @@ VLR::~VLR()
   delete[] data;  // Free allocated memory
 }
 
+// Default constructor
+EVLR::EVLR()
+{
+  reserved = 0;
+  record_id = 0;
+  record_length_after_header = 0;
+  std::memset(user_id, 0, sizeof(user_id));
+  std::memset(description, 0, sizeof(description));
+  data = nullptr;
+}
+
+// Copy constructor
+EVLR::EVLR(const EVLR& other)
+{
+  reserved = other.reserved;
+  record_id = other.record_id;
+  record_length_after_header = other.record_length_after_header;
+  std::memcpy(user_id, other.user_id, sizeof(user_id));
+  std::memcpy(description, other.description, sizeof(description));
+  data = nullptr;
+
+  if (other.record_length_after_header > 0 && other.data)
+  {
+    data = new unsigned char[other.record_length_after_header];
+    std::memcpy(data, other.data, other.record_length_after_header);
+  }
+}
+
+// Copy assignment operator
+EVLR& EVLR::operator=(const EVLR& other)
+{
+  if (this == &other) return *this;  // Self-assignment check
+
+  // Clean up old data
+  delete[] data;
+
+  reserved = other.reserved;
+  record_id = other.record_id;
+  record_length_after_header = other.record_length_after_header;
+  std::memcpy(user_id, other.user_id, sizeof(user_id));
+  std::memcpy(description, other.description, sizeof(description));
+
+  // Allocate new data
+  data = nullptr;
+  if (other.record_length_after_header > 0 && other.data)
+  {
+    data = new unsigned char[other.record_length_after_header];
+    std::memcpy(data, other.data, other.record_length_after_header);
+  }
+
+  return *this;
+}
+
+// Move constructor
+EVLR::EVLR(EVLR&& other) noexcept
+{
+  reserved = other.reserved;
+  record_id = other.record_id;
+  record_length_after_header = other.record_length_after_header;
+  std::memcpy(user_id, other.user_id, sizeof(user_id));
+  std::memcpy(description, other.description, sizeof(description));
+  data = other.data;
+
+  // Null out the source object
+  other.data = nullptr;
+  other.record_length_after_header = 0;
+}
+
+// Move assignment operator
+EVLR& EVLR::operator=(EVLR&& other) noexcept
+{
+  if (this == &other) return *this;  // Self-assignment check
+
+  // Clean up old data
+  delete[] data;
+
+  reserved = other.reserved;
+  record_id = other.record_id;
+  record_length_after_header = other.record_length_after_header;
+  std::memcpy(user_id, other.user_id, sizeof(user_id));
+  std::memcpy(description, other.description, sizeof(description));
+
+  // Steal data from the source object
+  data = other.data;
+  other.data = nullptr;
+  other.record_length_after_header = 0;
+
+  return *this;
+}
+
+// Destructor
+EVLR::~EVLR()
+{
+  delete[] data;  // Free allocated memory
+}
+
+// Shared by add_vlr() and add_evlr(). LASlib copies at most 15 characters of user_id and 31
+// characters of description, so longer strings are rejected instead of being silently truncated.
+static void check_vlr(const std::string& user_id, const std::string& description, const unsigned char* data, uint64_t length)
+{
+  if (user_id.empty())
+    throw std::invalid_argument("VLR user_id cannot be empty");
+  if (user_id.size() > 15)
+    throw std::invalid_argument("VLR user_id '" + user_id + "' is too long (max 15 characters)");
+  if (description.size() > 31)
+    throw std::invalid_argument("VLR description '" + description + "' is too long (max 31 characters)");
+  if (length > 0 && data == nullptr)
+    throw std::invalid_argument("VLR data is null but its length is not 0");
+}
+
+void Header::add_vlr(const std::string& user_id, unsigned short record_id, const std::string& description, const unsigned char* data, unsigned short length)
+{
+  check_vlr(user_id, description, data, length);
+
+  VLR vlr;
+  std::memcpy(vlr.user_id, user_id.data(), user_id.size());
+  std::memcpy(vlr.description, description.data(), description.size());
+  vlr.record_id = record_id;
+  vlr.record_length_after_header = length;
+  if (length > 0)
+  {
+    vlr.data = new unsigned char[length];
+    std::memcpy(vlr.data, data, length);
+  }
+
+  // Replace the record with the same user_id and record_id or append a new one
+  for (auto& v : vlrs)
+  {
+    if (v.record_id == record_id && strncmp(v.user_id, vlr.user_id, sizeof(v.user_id)) == 0)
+    {
+      v = std::move(vlr);
+      return;
+    }
+  }
+
+  vlrs.emplace_back(std::move(vlr));
+}
+
+void Header::add_evlr(const std::string& user_id, unsigned short record_id, const std::string& description, const unsigned char* data, uint64_t length)
+{
+  check_vlr(user_id, description, data, length);
+
+  EVLR evlr;
+  std::memcpy(evlr.user_id, user_id.data(), user_id.size());
+  std::memcpy(evlr.description, description.data(), description.size());
+  evlr.record_id = record_id;
+  evlr.record_length_after_header = length;
+  if (length > 0)
+  {
+    evlr.data = new unsigned char[length];
+    std::memcpy(evlr.data, data, length);
+  }
+
+  // Replace the record with the same user_id and record_id or append a new one
+  for (auto& v : evlrs)
+  {
+    if (v.record_id == record_id && strncmp(v.user_id, evlr.user_id, sizeof(v.user_id)) == 0)
+    {
+      v = std::move(evlr);
+      return;
+    }
+  }
+
+  evlrs.emplace_back(std::move(evlr));
+}

@@ -24,6 +24,25 @@ public:
   VLR& operator=(VLR&& other) noexcept; // Move assignment operator
   ~VLR(); // Destructor
 };
+
+class EVLR
+{
+public:
+  unsigned short reserved;
+  char user_id[16];
+  unsigned short record_id;
+  uint64_t record_length_after_header;
+  char description[32];
+  unsigned char* data;
+
+  EVLR();   // Default constructor
+  EVLR(const EVLR& other); // Copy constructor
+  EVLR& operator=(const EVLR& other);   // Copy assignment operator
+  EVLR(EVLR&& other) noexcept; // Move constructor
+  EVLR& operator=(EVLR&& other) noexcept; // Move assignment operator
+  ~EVLR(); // Destructor
+};
+
 class Header
 {
 public:
@@ -57,6 +76,7 @@ public:
   unsigned short file_creation_year, file_creation_day;
   bool adjusted_standard_gps_time;
   std::vector<VLR> vlrs;
+  std::vector<EVLR> evlrs;
 
   // COPC specification only
   float copc_root_spacing = 0;
@@ -69,6 +89,8 @@ public:
   inline double area() const { return (max_x-min_y)*(max_y-min_y); }
   inline double density() const { return (double)number_of_point_records/area(); }
   void add_attribute(const Attribute& attr);
+  void add_vlr(const std::string& user_id, unsigned short record_id, const std::string& description, const unsigned char* data, unsigned short length);
+  void add_evlr(const std::string& user_id, unsigned short record_id, const std::string& description, const unsigned char* data, uint64_t length);
   std::pair<unsigned short, unsigned short> gpstime_date() const;
 };
 
