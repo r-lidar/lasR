@@ -1432,6 +1432,23 @@ triangulate = function(max_edge = 0, filter = "", ofile = "", use_attribute = "Z
 #' the rigid transformation described by the matrix. This stage modifies the point cloud in the pipeline
 #' but does not produce any output.
 #'
+#' @section Points without a value:
+#' With a triangulation, only the points covered by a triangle get a value. Points outside the convex
+#' hull of the triangulated points (e.g. at the edges of a file processed without buffer, or at the outer
+#' edges of a collection), points in a triangle discarded by `max_edge` (see \link{triangulate}), and all
+#' the points if there are fewer than 3 triangulated points, are not covered. With a raster, the points
+#' outside the raster or in an NA cell have no value either (with `bilinear = TRUE`, a point in an NA cell
+#' has no value only if the neighbouring cells used by the interpolation are NA too). **With
+#' `operator = "-"` or `"+"` these points are removed from the point cloud.** With `operator = "="` they
+#' are kept and `store_in_attribute` is left unchanged.\cr\cr
+#' With a triangulation and `extrapolate = TRUE`, the points not covered by a triangle get instead the
+#' inverse distance weighted value (weights 1/d) of their 3 nearest triangulated points among those
+#' within a 2D distance `rmax`, like the default extrapolation of `lidR::tin()`. Points covered by a
+#' triangle get exactly the same value as without `extrapolate`. Outside the triangulation the value is
+#' an approximation that becomes less reliable as the distance to the triangulated points increases.
+#' Points with no triangulated point within `rmax` are still removed (or left unchanged with
+#' `operator = "="`).
+#'
 #' @section RTM Matriz:
 #' **Warning:** `lasR` uses bounding boxes oriented along the XY axes of each processed chunk to manage
 #' data location and the buffer properly. Transforming the point cloud with a rotation matrix affects
@@ -1449,6 +1466,12 @@ triangulate = function(max_edge = 0, filter = "", ofile = "", use_attribute = "Z
 #' a triangulation or a raster). Required when `operator = "="`.
 #' @param bilinear bool. If the stage is a raster stage, the Z values are interpolated with a bilinear
 #' interpolation. FALSE to desactivate it.
+#' @param extrapolate bool. Only with a triangulation. If `TRUE`, the points not covered by a triangle
+#' get a value extrapolated from the nearest triangulated points within `rmax` instead of being removed
+#' (or left unchanged with '='). See section 'Points without a value'.
+#' @param rmax numeric. Used with `extrapolate = TRUE`. Maximum 2D distance, in the units of the
+#' coordinate reference system (e.g. meters), between a point and the triangulated points used to
+#' extrapolate its value. `Inf` for no limit.
 #'
 #' @template return-pointcloud
 #'
@@ -1458,6 +1481,11 @@ triangulate = function(max_edge = 0, filter = "", ofile = "", use_attribute = "Z
 #' # with a triangulation
 #' mesh  <- triangulate(filter = keep_ground())
 #' trans <- transform_with(mesh)
+#' pipeline <- mesh + trans + write_las()
+#' ans <- exec(pipeline, on = f)
+#'
+#' # keep the points outside the triangulation of the ground points
+#' trans <- transform_with(mesh, extrapolate = TRUE)
 #' pipeline <- mesh + trans + write_las()
 #' ans <- exec(pipeline, on = f)
 #'
@@ -1490,7 +1518,7 @@ triangulate = function(max_edge = 0, filter = "", ofile = "", use_attribute = "Z
 #' \link{write_las}
 #' @export
 #' @md
-transform_with = function(stage, operator = "-", store_in_attribute = "", bilinear = TRUE)
+transform_with = function(stage, operator = "-", store_in_attribute = "", bilinear = TRUE, extrapolate = FALSE, rmax = 50)
 {
   use_matrix = FALSE
   if (is.matrix(stage))
@@ -1508,7 +1536,16 @@ transform_with = function(stage, operator = "-", store_in_attribute = "", biline
   if (s$name != "triangulate" && !s$raster && !s$matrix)
       stop("The stage must be a triangulation or a raster stage or a matrix stage.")
 
-  ans = .APISTAGES$transform_with(s[["uid"]], operator, store_in_attribute, bilinear)
+  if (!isTRUE(extrapolate) && !isFALSE(extrapolate))
+    stop("'extrapolate' must be TRUE or FALSE")
+
+  if (!is.numeric(rmax) || length(rmax) != 1L || is.na(rmax) || rmax <= 0)
+    stop("'rmax' must be a number greater than 0")
+
+  if (extrapolate && s$name != "triangulate")
+    stop("'extrapolate' is only supported with a triangulation")
+
+  ans = .APISTAGES$transform_with(s[["uid"]], operator, store_in_attribute, bilinear, extrapolate, rmax)
 
   if (use_matrix)
     ans = stage + ans

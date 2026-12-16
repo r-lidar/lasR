@@ -516,7 +516,7 @@ PYBIND11_MODULE(pylasr, m) {
     py::arg("max_cr") = 20.0, py::arg("ofile") = "");
 
     // Transformations
-    m.def("transform_with", [](py::object connect_uid, const std::string& operation, const std::string& store_in_attribute, bool bilinear) {
+    m.def("transform_with", [](py::object connect_uid, const std::string& operation, const std::string& store_in_attribute, bool bilinear, bool extrapolate, double rmax) {
         // Extract the UID from the input object (can be a pipeline or a UID string). Stage type validation is performed below.
         std::string uid = extract_uid(connect_uid);
         if (py::isinstance<api::Pipeline>(connect_uid)) {
@@ -526,10 +526,13 @@ PYBIND11_MODULE(pylasr, m) {
             bool is_matrix = info["matrix"].cast<bool>();
             if (name != "triangulate" && !is_raster && !is_matrix)
                 throw std::invalid_argument("The stage must be a triangulation or a raster stage or a matrix stage.");
+            if (extrapolate && name != "triangulate")
+                throw std::invalid_argument("'extrapolate' is only supported with a triangulation");
         }
-        return api::transform_with(uid, operation, store_in_attribute, bilinear);
-    }, "Transform points using raster or matrix. operation: '-' or '+' to combine with point Z (e.g. HAG = Z - DTM); '=' to store the raster/TIN value as-is into store_in_attribute (requires store_in_attribute, typical for tree-ID style labels).",
-    py::arg("connect_uid"), py::arg("operation") = "-", py::arg("store_in_attribute") = "", py::arg("bilinear") = true);
+        return api::transform_with(uid, operation, store_in_attribute, bilinear, extrapolate, rmax);
+    }, "Transform points using raster or matrix. operation: '-' or '+' to combine with point Z (e.g. HAG = Z - DTM); '=' to store the raster/TIN value as-is into store_in_attribute (requires store_in_attribute, typical for tree-ID style labels). With a triangulation, points not covered by a triangle are removed (or left unchanged with '='); extrapolate=True gives them instead the inverse distance weighted value of the 3 nearest triangulated points within rmax (2D distance in CRS units, math.inf for no limit).",
+    py::arg("connect_uid"), py::arg("operation") = "-", py::arg("store_in_attribute") = "", py::arg("bilinear") = true,
+    py::arg("extrapolate") = false, py::arg("rmax") = 50.0);
 
     // CRS operations
       m.def("set_crs", [](py::object crs) -> api::Pipeline {

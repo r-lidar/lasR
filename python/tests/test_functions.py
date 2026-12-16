@@ -3,6 +3,7 @@
 Test all stage creation functions in the pylasr API
 """
 
+import math
 import os
 import sys
 import unittest
@@ -369,6 +370,20 @@ class TestTransformations(unittest.TestCase):
             raster, operation="=", store_in_attribute="treeID"
         )
         self.assertIsInstance(pipeline, pylasr.Pipeline)
+
+    def test_transform_with_extrapolate(self):
+        """transform_with(extrapolate=True) checks the stage type and rmax (#270)"""
+        tri = pylasr.triangulate(filter=["Classification == 2"])
+        pipeline = pylasr.transform_with(tri, extrapolate=True, rmax=math.inf)
+        self.assertIsInstance(pipeline, pylasr.Pipeline)
+
+        raster = pylasr.rasterize(res=1.0, window=1.0, operators=["max"])
+        with self.assertRaises(ValueError):
+            pylasr.transform_with(raster, extrapolate=True)
+
+        for rmax in [math.nan, 0, -1]:
+            with self.assertRaisesRegex(ValueError, "rmax"):
+                pylasr.transform_with(tri, rmax=rmax)
 
 
 class TestReaders(unittest.TestCase):

@@ -20,6 +20,7 @@ public:
   LASRtriangulate();
   bool process(PointCloud*& las) override;
   bool interpolate(std::vector<double>& res, const Raster* raster = nullptr);
+  bool extrapolate(std::vector<double>& res, int k, double p, double rmax) const;
   bool contour(std::vector<Edge>& edges) const;
   double need_buffer() const override { return 20.0; }
   void clear(bool last) override;

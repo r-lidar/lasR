@@ -3,6 +3,7 @@
 Integration tests for pylasr using actual data processing workflows
 """
 
+import math
 import os
 import shutil
 import sys
@@ -230,6 +231,26 @@ class TestIntegrationWorkflows(unittest.TestCase):
                 self.assertIsInstance(result['data'], list, "Data field must be a list")
         except Exception as e:
             self.fail(f"Pipeline execution raised an exception: {e}")
+
+    def test_transform_with_extrapolate(self):
+        """transform_with(extrapolate=True) keeps the points outside the triangulation (#270)"""
+        if not self.example_las:
+            self.skipTest("Example LAS file not found")
+
+        f = os.path.join(os.path.dirname(self.example_las), "Topography.las")
+        if not os.path.exists(f):
+            self.skipTest("Topography.las not found")
+
+        def npoints(extrapolate, rmax=50):
+            tri = pylasr.triangulate(filter=["Classification == 2"])
+            norm = pylasr.transform_with(tri, operation="-", extrapolate=extrapolate, rmax=rmax)
+            result = (tri + norm + pylasr.summarise()).execute(f)
+            self.assertTrue(result["success"])
+            return next(d["summary"] for d in result["data"] if "summary" in d)["npoints"]
+
+        self.assertEqual(npoints(False), 73243)
+        self.assertEqual(npoints(True), 73403)
+        self.assertEqual(npoints(True, math.inf), 73403)
 
 
 class TestErrorHandling(unittest.TestCase):

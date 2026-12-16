@@ -10,6 +10,22 @@
 #include "FastGridPartition2D.h"
 
 #include "delaunator/delaunator.hpp"
+#include "nanoflann/nanoflann.h"
+
+namespace
+{
+  // nanoflann adaptor over 2D points (x,y interleaved)
+  struct XYAdaptor
+  {
+    const std::vector<double>& xy;
+    XYAdaptor(const std::vector<double>& xy) : xy(xy) {}
+    inline size_t kdtree_get_point_count() const { return xy.size()/2; }
+    inline double kdtree_get_pt(const size_t idx, int dim) const { return xy[2*idx+dim]; }
+    template<class BBOX> bool kdtree_get_bbox(BBOX&) const { return false; }
+  };
+
+  using KDTree2D = nanoflann::KDTreeSingleIndexAdaptor<nanoflann::L2_Simple_Adaptor<double, XYAdaptor>, XYAdaptor, 2>;
+}
 
 LASRtriangulate::LASRtriangulate()
 {
@@ -191,6 +207,109 @@ bool LASRtriangulate::interpolate(std::vector<double>& res, const Raster* raster
   }
 
   progress->done();
+
+  return true;
+}
+
+// Fallback for the points that interpolate() left NA (not covered by any triangle). Each such point gets
+// the inverse distance weighted value (weights 1/d^p, 2D distance) of its k nearest vertices among those
+// within rmax. A point with no vertex within rmax remains NA. Works without triangulation (d == nullptr).
+bool LASRtriangulate::extrapolate(std::vector<double>& res, int k, double p, double rmax) const
+{
+  if (index_map.empty()) return true;
+
+  std::vector<size_t> missing;
+  for (size_t i = 0 ; i < res.size() ; i++)
+  {
+    if (res[i] == NA_F64 || !std::isfinite(res[i])) missing.push_back(i);
+  }
+
+  if (missing.empty()) return true;
+
+  // For numerical stability
+  double xoffset = (las->header->min_x+las->header->max_x)/2;
+  double yoffset = (las->header->min_y+las->header->max_y)/2;
+
+  // Coordinates and values of the vertices. Only built when needed and freed on return.
+  AttributeAccessor accessor(use_attribute);
+  std::vector<double> xy(2*index_map.size());
+  std::vector<double> z(index_map.size());
+
+  Point V;
+  V.set_schema(&las->header->schema);
+  for (size_t j = 0 ; j < index_map.size() ; j++)
+  {
+    las->get_point(index_map[j], &V);
+    xy[2*j] = V.get_x() - xoffset;
+    xy[2*j+1] = V.get_y() - yoffset;
+    z[j] = accessor(&V);
+  }
+
+  XYAdaptor adaptor(xy);
+  KDTree2D kdtree(2, adaptor, nanoflann::KDTreeSingleIndexAdaptorParams(10));
+
+  double rmax2 = rmax*rmax;
+
+  // There are no more neighbours than vertices
+  size_t kmax = std::min<size_t>(k, index_map.size());
+
+  size_t nfilled = 0;
+
+  #pragma omp parallel num_threads(ncpu)
+  {
+    Point P;
+    P.set_schema(&las->header->schema);
+
+    std::vector<KDTree2D::IndexType> indices(kmax);
+    std::vector<double> dists(kmax);
+
+    #pragma omp for reduction(+:nfilled)
+    for (size_t m = 0 ; m < missing.size() ; m++)
+    {
+      if (progress->interrupted()) continue;
+
+      size_t i = missing[m];
+
+      if (!las->get_point(i, &P)) continue;
+
+      double query[2] = { P.get_x() - xoffset, P.get_y() - yoffset };
+      size_t n = kdtree.knnSearch(query, kmax, indices.data(), dists.data());
+
+      // dists are squared distances sorted in increasing order
+      double sum_w = 0;
+      double sum_wz = 0;
+      for (size_t j = 0 ; j < n ; j++)
+      {
+        double d2 = dists[j];
+        if (d2 > rmax2) break;
+
+        if (d2 == 0)
+        {
+          sum_w = 1;
+          sum_wz = z[indices[j]];
+          break;
+        }
+
+        double w = 1/std::pow(d2, p/2);
+        sum_w += w;
+        sum_wz += w*z[indices[j]];
+      }
+
+      if (sum_w > 0)
+      {
+        res[i] = sum_wz/sum_w;
+        nfilled++;
+      }
+    }
+  }
+
+  // Without triangulation all the values are extrapolated. If none could be, the behaviour (and the
+  // warning of transform_with()) is the same as without extrapolation.
+  if (d == nullptr && nfilled > 0)
+  {
+    unsigned int n = index_map.size();
+    warning("No Delaunay triangulation. Values were extrapolated from the %u triangulated point%s\n", n, (n > 1) ? "s" : "");
+  }
 
   return true;
 }

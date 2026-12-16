@@ -1,3 +1,5 @@
+#include <cmath>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -548,13 +550,21 @@ Pipeline triangulate(double max_edge, std::vector<std::string> filter, std::stri
   return Pipeline(s);
 }
 
-Pipeline transform_with(std::string connect_uid, std::string operation, std::string store_in_attribute, bool bilinear)
+Pipeline transform_with(std::string connect_uid, std::string operation, std::string store_in_attribute, bool bilinear, bool extrapolate, double rmax)
 {
+  if (std::isnan(rmax) || rmax <= 0)
+    throw std::invalid_argument("Invalid argument 'rmax': must be a number greater than 0");
+
+  // JSON cannot store Inf. The largest double means no limit.
+  if (std::isinf(rmax)) rmax = std::numeric_limits<double>::max();
+
   Stage s("transform_with");
   s.set("connect", connect_uid);
   s.set("operator", operation);
   s.set("bilinear", bilinear);
   s.set("store_in_attribute", store_in_attribute);
+  s.set("extrapolate", extrapolate);
+  s.set("rmax", rmax);
 
   return Pipeline(s);
 }

@@ -1,5 +1,6 @@
 #include "api.h"
 
+#include <limits>
 #include <sstream>
 #include <random>
 
@@ -69,7 +70,10 @@ std::string Stage::to_string() const
       }
       else if constexpr (std::is_same_v<T, double>)
       {
-        ss << std::fixed << std::setprecision(2) << val;
+        if (val >= std::numeric_limits<double>::max())
+          ss << "Inf";
+        else
+          ss << std::fixed << std::setprecision(2) << val;
       }
       else if constexpr (std::is_same_v<T, bool>)
       {

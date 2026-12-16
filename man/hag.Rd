@@ -5,9 +5,18 @@
 \alias{hag}
 \title{Height Above Ground (HAG)}
 \usage{
-normalize()
+normalize(extrapolate = FALSE, rmax = 50)
 
-hag()
+hag(extrapolate = FALSE, rmax = 50)
+}
+\arguments{
+\item{extrapolate}{bool. If \code{TRUE}, the points not covered by the triangulation get a value
+extrapolated from the nearest ground points within \code{rmax} instead of being removed. See
+\link{transform_with}.}
+
+\item{rmax}{numeric. Used with \code{extrapolate = TRUE}. Maximum 2D distance, in the units of the
+coordinate reference system, between a point and the ground points used to extrapolate its value.
+\code{Inf} for no limit.}
 }
 \description{
 Normalize the point cloud using \link{triangulate} and \link{transform_with}. This process involves
@@ -15,11 +24,19 @@ triangulating the ground points and then using \code{transform_with} to linearly
 for each point within the corresponding triangles. The \code{normalize()} function modifies the Z elevation
 values, effectively flattening the topography and normalizing the point cloud based on Height Above Ground (HAG).
 In contrast, the \code{hag()} function records the HAG in an extrabyte attribute named 'HAG', while preserving
-the original Z coordinates (Height Above Sea Level).
+the original Z coordinates (Height Above Sea Level).\cr\cr
+Points that are not covered by the triangulation of the ground points, typically at the edges of a
+file processed without buffer, are removed. With \code{extrapolate = TRUE} they get instead a value
+extrapolated from the nearest ground points if a ground point is within \code{rmax}
+(see \link{transform_with}).
 }
 \examples{
 f <- system.file("extdata", "Topography.las", package="lasR")
 pipeline <- reader() + normalize() + write_las()
+exec(pipeline, on = f)
+
+# keep the points outside the triangulation of the ground points
+pipeline <- reader() + hag(extrapolate = TRUE) + write_las()
 exec(pipeline, on = f)
 }
 \seealso{
