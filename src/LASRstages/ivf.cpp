@@ -1,6 +1,7 @@
 #include "ivf.h"
 #include "Grid.h"
 
+#include <algorithm>
 #include <unordered_map>
 
 bool LASRivf::process(PointCloud*& las)
@@ -32,9 +33,9 @@ bool LASRivf::process(PointCloud*& las)
 
   // 3. Calculate Grid Dimensions
   // Ensure we don't divide by zero (safety check) and use floor/ceil correctly
-  int length = (int)((rxmax - rxmin) / res_x);
-  int width  = (int)((rymax - rymin) / res_y);
-  int height = (int)((rzmax - rzmin) / res_z);
+  int length = (int)((rxmax - rxmin) / res_x) + 1; // +1: truncation and rounding of negative coordinates may leave the grid one cell short (#354)
+  int width  = (int)((rymax - rymin) / res_y) + 1;
+  int height = (int)((rzmax - rzmin) / res_z) + 1;
 
   // Safety clamp for empty dimensions (e.g. flat clouds)
   if (length < 1) length = 1;
@@ -71,6 +72,9 @@ bool LASRivf::process(PointCloud*& las)
     int nx = std::floor((las->point.get_x() - rxmin) * inv_res_x);
     int ny = std::floor((las->point.get_y() - rymin) * inv_res_y);
     int nz = std::floor((las->point.get_z() - rzmin) * inv_res_z);
+    nx = std::clamp(nx, 0, length-1);
+    ny = std::clamp(ny, 0, width-1);
+    nz = std::clamp(nz, 0, height-1);
 
     for (int i : {-1,0,1})
     {
@@ -118,6 +122,9 @@ bool LASRivf::process(PointCloud*& las)
     int nx = std::floor((las->point.get_x() - rxmin) * inv_res_x);
     int ny = std::floor((las->point.get_y() - rymin) * inv_res_y);
     int nz = std::floor((las->point.get_z() - rzmin) * inv_res_z);
+    nx = std::clamp(nx, 0, length-1);
+    ny = std::clamp(ny, 0, width-1);
+    nz = std::clamp(nz, 0, height-1);
 
     int count;
 
@@ -150,6 +157,7 @@ bool LASRivf::set_parameters(const nlohmann::json& stage)
   res_x = stage.value("res_x", base_res);
   res_y = stage.value("res_y", base_res);
   res_z = stage.value("res_z", base_res);
+  if (res_x <= 0 || res_y <= 0 || res_z <= 0) { last_error = "res must be > 0"; return false; }
   n = stage.value("n", 6);
   classification = stage.value("class", 18);
   force_map = stage.value("force_map", false);

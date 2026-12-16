@@ -91,3 +91,13 @@ test_that("rasterize works with a filter (#29)",
   expect_equal(sum(is.na(ans$rasterize[])), 612)
   expect_equal(ans$rasterize[], ans$aggregate[])
 })
+
+test_that("filter_with_grid works with a point on the edge of the grid (#354)",
+{
+  # The grid starts a few ulps above 0.3: the point was outside the grid
+  p = data.frame(X = 0.3, Y = 0.3, Z = 1)
+  attr(p, "crs") = ""
+
+  expect_equal(exec(filter_with_grid(0.1) + summarise(), on = p)$npoints, 1)
+  expect_error(exec(filter_with_grid(0), on = p), "res must be > 0")
+})

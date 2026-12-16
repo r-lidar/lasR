@@ -43,6 +43,18 @@ test_that("classify noise with ivf works using unorder map",
   expect_equal(ans$npoints_per_class, c(`1` = 60721, `2` = 8053, `9` = 3835, `18` = 794))
 })
 
+test_that("classify noise with ivf works with points on the edge of the grid (#354)",
+{
+  # (0.5 - 0.2)/0.1 was truncated to 2 voxels: the first point, isolated, was in the voxel of the third one
+  las = data.frame(X = c(0.45, 0.25, 0.25), Y = c(0.05, 0.15, 0.05), Z = 0.05, Classification = 1L)
+  attr(las, "crs") = ""
+
+  getc = callback(function(data) data$Classification, expose = "c", no_las_update = TRUE)
+  expect_equal(exec(classify_with_ivf(0.1, n = 1) + getc, on = las), c(18L, 1L, 1L))
+
+  expect_error(exec(classify_with_ivf(0), on = las), "res must be > 0")
+})
+
 #  ===== SOR =====
 
 test_that("classify noise with sor works",

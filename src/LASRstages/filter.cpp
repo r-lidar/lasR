@@ -1,5 +1,7 @@
 #include "filter.h"
 
+#include <algorithm>
+
 bool LASRfilter::process(Point*& p)
 {
   if (!pointfilter.filter(p))
@@ -26,6 +28,7 @@ bool LASRfilter::process(PointCloud*& las)
 bool LASRfiltergrid::set_parameters(const nlohmann::json& stage)
 {
   res = stage.at("res");
+  if (res <= 0) { last_error = "res must be > 0"; return false; }
   std::string op = stage.value("operator", "");
 
   this->op = MAX;
@@ -51,6 +54,8 @@ bool LASRfiltergrid::process(PointCloud*& las)
     double y = las->point.get_y();
     double z = las->point.get_z();
     unsigned int id = las->current_point;
+    x = std::clamp(x, grid.get_xmin(), grid.get_xmax()); // Points on the edges can be a few ulps outside the grid (#354)
+    y = std::clamp(y, grid.get_ymin(), grid.get_ymax());
     int cell = grid.cell_from_xy(x,y);
 
     auto& p = selected_points[cell];

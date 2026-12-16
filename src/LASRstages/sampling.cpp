@@ -20,6 +20,7 @@
 bool LASRsamplingpoisson::set_parameters(const nlohmann::json& stage)
 {
   distance = stage.at("distance");
+  if (distance <= 0) { last_error = "distance must be > 0"; return false; }
   shuffle_size = stage.value("shuffle_size", 10000);
   return true;
 }
@@ -209,6 +210,7 @@ bool LASRsamplingpoisson::process(PointCloud*& las)
 bool LASRsamplingvoxels::set_parameters(const nlohmann::json& stage)
 {
   res = stage.at("res");
+  if (res <= 0) { last_error = "res must be > 0"; return false; }
   shuffle_size = stage.value("shuffle_size", 10000);
   return true;
 }
@@ -313,6 +315,7 @@ bool LASRsamplingvoxels::process(PointCloud*& las)
 bool LASRsamplingpixels::set_parameters(const nlohmann::json& stage)
 {
   res = stage.at("res");
+  if (res <= 0) { last_error = "res must be > 0"; return false; }
   method = stage.value("method", "random");
   use_attribute = stage.value("use_attribute", "Z");
   shuffle_size = stage.value("shuffle_size", 10000);
@@ -369,7 +372,9 @@ bool LASRsamplingpixels::random(PointCloud*& las)
     if (pointfilter.filter(&las->point)) continue;
 
     // Pixel of this point
-    int key = grid.cell_from_xy(las->point.get_x(), las->point.get_y());
+    double x = std::clamp(las->point.get_x(), grid.get_xmin(), grid.get_xmax()); // Points on the edges can be a few ulps outside the grid (#354)
+    double y = std::clamp(las->point.get_y(), grid.get_ymin(), grid.get_ymax());
+    int key = grid.cell_from_xy(x, y);
 
     // Do we retain this point ? We look into the registry to know if the pixel exist. If not, we retain the point.
     if (use_bitregistry)
@@ -444,6 +449,8 @@ bool LASRsamplingpixels::highest(PointCloud*& las, bool high)
     double x = las->point.get_x();
     double y = las->point.get_y();
     double z = accessor(&las->point);
+    x = std::clamp(x, grid.get_xmin(), grid.get_xmax()); // Points on the edges can be a few ulps outside the grid (#354)
+    y = std::clamp(y, grid.get_ymin(), grid.get_ymax());
     int cell = grid.cell_from_xy(x,y);
 
     if ((high && registry[cell].second < z) || (!high && registry[cell].second > z))
@@ -456,6 +463,8 @@ bool LASRsamplingpixels::highest(PointCloud*& las, bool high)
 
     double x = las->point.get_x();
     double y = las->point.get_y();
+    x = std::clamp(x, grid.get_xmin(), grid.get_xmax()); // Points on the edges can be a few ulps outside the grid (#354)
+    y = std::clamp(y, grid.get_ymin(), grid.get_ymax());
     int cell = grid.cell_from_xy(x,y);
 
     if (registry[cell].first != las->current_point)

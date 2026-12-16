@@ -1,5 +1,7 @@
 #include "Grid.h"
 
+#include <climits>
+#include <cstdint>
 #include <string>
 
 Grid::Grid()
@@ -30,9 +32,8 @@ Grid::Grid(double xmin, double ymin, double xmax, double ymax, double res)
   this->ncols = std::round((this->xmax-this->xmin)/xres);
   this->nrows = std::round((this->ymax-this->ymin)/yres);
   this->ncells = ncols*nrows;
-
-  if (ncols != ncells / nrows)
-    throw std::string("Internal error: integer overflow for the number of cells in this grid."); // # nocov
+  if ((int64_t)ncols*nrows > INT_MAX)
+    throw std::string("Too many cells in this grid (resolution too small)");
 }
 
 Grid::Grid(double xmin, double ymin, double xmax, double ymax, int nrows, int ncols)
@@ -49,8 +50,8 @@ Grid::Grid(double xmin, double ymin, double xmax, double ymax, int nrows, int nc
   this->ncols = ncols;
   this->ncells = ncols*nrows;
 
-  if (ncols != ncells / nrows)
-    throw std::string("Internal error: integer overflow for the number of cells in this grid."); // # nocov
+  if ((int64_t)ncols*nrows > INT_MAX)
+    throw std::string("Too many cells in this grid (resolution too small)");
 }
 
 Grid::Grid(const Grid& grid)
