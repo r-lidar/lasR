@@ -553,9 +553,9 @@ Pipeline triangulate(double max_edge, std::vector<std::string> filter, std::stri
 Pipeline transform_with(std::string connect_uid, std::string operation, std::string store_in_attribute, bool bilinear, bool extrapolate, double rmax)
 {
   if (std::isnan(rmax) || rmax <= 0)
-    throw std::invalid_argument("Invalid argument 'rmax': must be a number greater than 0");
+    throw std::invalid_argument("Invalid argument 'rmax': must be positive");
 
-  // JSON cannot store Inf. The largest double means no limit.
+  // JSON does not support Inf
   if (std::isinf(rmax)) rmax = std::numeric_limits<double>::max();
 
   Stage s("transform_with");

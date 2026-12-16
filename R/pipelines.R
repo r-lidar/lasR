@@ -5,17 +5,13 @@
 #' for each point within the corresponding triangles. The `normalize()` function modifies the Z elevation
 #' values, effectively flattening the topography and normalizing the point cloud based on Height Above Ground (HAG).
 #' In contrast, the `hag()` function records the HAG in an extrabyte attribute named 'HAG', while preserving
-#' the original Z coordinates (Height Above Sea Level).\cr\cr
-#' Points that are not covered by the triangulation of the ground points, typically at the edges of a
-#' file processed without buffer, are removed. With `extrapolate = TRUE` they get instead a value
-#' extrapolated from the nearest ground points if a ground point is within `rmax`
-#' (see \link{transform_with}).
+#' the original Z coordinates (Height Above Sea Level). The points outside the triangulation of the ground
+#' points (e.g. at the edges of a file processed without buffer) are removed, unless they are extrapolated
+#' with `extrapolate = TRUE` (see \link{transform_with}).
 #'
-#' @param extrapolate bool. If `TRUE`, the points not covered by the triangulation get a value
-#' extrapolated from the nearest ground points within `rmax` instead of being removed. See
-#' \link{transform_with}.
-#' @param rmax numeric. Used with `extrapolate = TRUE`. Maximum 2D distance, in the units of the
-#' coordinate reference system, between a point and the ground points used to extrapolate its value.
+#' @param extrapolate bool. If TRUE, the points outside the triangulation get a value extrapolated from
+#' the 3 nearest ground points within `rmax` instead of being removed.
+#' @param rmax numeric. Maximum distance (in CRS units) to the ground points used by `extrapolate`.
 #' `Inf` for no limit.
 #'
 #' @examples
@@ -23,7 +19,7 @@
 #' pipeline <- reader() + normalize() + write_las()
 #' exec(pipeline, on = f)
 #'
-#' # keep the points outside the triangulation of the ground points
+#' # with extrapolation
 #' pipeline <- reader() + hag(extrapolate = TRUE) + write_las()
 #' exec(pipeline, on = f)
 #' @seealso

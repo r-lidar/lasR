@@ -28,13 +28,11 @@ a triangulation or a raster). Required when \code{operator = "="}.}
 \item{bilinear}{bool. If the stage is a raster stage, the Z values are interpolated with a bilinear
 interpolation. FALSE to desactivate it.}
 
-\item{extrapolate}{bool. Only with a triangulation. If \code{TRUE}, the points not covered by a triangle
-get a value extrapolated from the nearest triangulated points within \code{rmax} instead of being removed
-(or left unchanged with '='). See section 'Points without a value'.}
+\item{extrapolate}{bool. Only with a triangulation. If TRUE, the points that are not in a triangle get
+an extrapolated value (see section 'Points without value').}
 
-\item{rmax}{numeric. Used with \code{extrapolate = TRUE}. Maximum 2D distance, in the units of the
-coordinate reference system (e.g. meters), between a point and the triangulated points used to
-extrapolate its value. \code{Inf} for no limit.}
+\item{rmax}{numeric. Maximum distance (in CRS units) to the triangulated points used by \code{extrapolate}.
+\code{Inf} for no limit.}
 }
 \value{
 This stage transforms the point cloud in the pipeline. It consequently returns nothing.
@@ -50,23 +48,13 @@ When used with a 4x4 Rotation-Translation Matrix, it multiplies the coordinates 
 the rigid transformation described by the matrix. This stage modifies the point cloud in the pipeline
 but does not produce any output.
 }
-\section{Points without a value}{
+\section{Points without value}{
 
-With a triangulation, only the points covered by a triangle get a value. Points outside the convex
-hull of the triangulated points (e.g. at the edges of a file processed without buffer, or at the outer
-edges of a collection), points in a triangle discarded by \code{max_edge} (see \link{triangulate}), and all
-the points if there are fewer than 3 triangulated points, are not covered. With a raster, the points
-outside the raster or in an NA cell have no value either (with \code{bilinear = TRUE}, a point in an NA cell
-has no value only if the neighbouring cells used by the interpolation are NA too). \strong{With
-\code{operator = "-"} or \code{"+"} these points are removed from the point cloud.} With \code{operator = "="} they
-are kept and \code{store_in_attribute} is left unchanged.\cr\cr
-With a triangulation and \code{extrapolate = TRUE}, the points not covered by a triangle get instead the
-inverse distance weighted value (weights 1/d) of their 3 nearest triangulated points among those
-within a 2D distance \code{rmax}, like the default extrapolation of \code{lidR::tin()}. Points covered by a
-triangle get exactly the same value as without \code{extrapolate}. Outside the triangulation the value is
-an approximation that becomes less reliable as the distance to the triangulated points increases.
-Points with no triangulated point within \code{rmax} are still removed (or left unchanged with
-\code{operator = "="}).
+With a triangulation, the points that are not in a triangle (e.g. outside the convex hull of the
+triangulated points) are removed with the operators '-' and '+', and left unchanged with '='. The same
+applies with a raster to the points that have no raster value. With \code{extrapolate = TRUE}, the points
+that are not in a triangle get instead the inverse distance weighted value of the 3 nearest
+triangulated points within \code{rmax}, like in \code{lidR::tin()}.
 }
 
 \section{RTM Matriz}{
@@ -87,7 +75,7 @@ trans <- transform_with(mesh)
 pipeline <- mesh + trans + write_las()
 ans <- exec(pipeline, on = f)
 
-# keep the points outside the triangulation of the ground points
+# with extrapolation
 trans <- transform_with(mesh, extrapolate = TRUE)
 pipeline <- mesh + trans + write_las()
 ans <- exec(pipeline, on = f)

@@ -530,7 +530,7 @@ PYBIND11_MODULE(pylasr, m) {
                 throw std::invalid_argument("'extrapolate' is only supported with a triangulation");
         }
         return api::transform_with(uid, operation, store_in_attribute, bilinear, extrapolate, rmax);
-    }, "Transform points using raster or matrix. operation: '-' or '+' to combine with point Z (e.g. HAG = Z - DTM); '=' to store the raster/TIN value as-is into store_in_attribute (requires store_in_attribute, typical for tree-ID style labels). With a triangulation, points not covered by a triangle are removed (or left unchanged with '='); extrapolate=True gives them instead the inverse distance weighted value of the 3 nearest triangulated points within rmax (2D distance in CRS units, math.inf for no limit).",
+    }, "Transform points using raster or matrix. operation: '-' or '+' to combine with point Z (e.g. HAG = Z - DTM); '=' to store the raster/TIN value as-is into store_in_attribute (requires store_in_attribute, typical for tree-ID style labels). extrapolate: with a triangulation, the points outside the triangulation get the inverse distance weighted value of the 3 nearest triangulated points within rmax (CRS units, math.inf for no limit).",
     py::arg("connect_uid"), py::arg("operation") = "-", py::arg("store_in_attribute") = "", py::arg("bilinear") = true,
     py::arg("extrapolate") = false, py::arg("rmax") = 50.0);
 

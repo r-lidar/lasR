@@ -233,7 +233,7 @@ class TestIntegrationWorkflows(unittest.TestCase):
             self.fail(f"Pipeline execution raised an exception: {e}")
 
     def test_transform_with_extrapolate(self):
-        """transform_with(extrapolate=True) keeps the points outside the triangulation (#270)"""
+        """Test transform_with with extrapolate keeps all the points"""
         if not self.example_las:
             self.skipTest("Example LAS file not found")
 

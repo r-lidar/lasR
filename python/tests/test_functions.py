@@ -372,7 +372,7 @@ class TestTransformations(unittest.TestCase):
         self.assertIsInstance(pipeline, pylasr.Pipeline)
 
     def test_transform_with_extrapolate(self):
-        """transform_with(extrapolate=True) checks the stage type and rmax (#270)"""
+        """Test transform_with arguments extrapolate and rmax"""
         tri = pylasr.triangulate(filter=["Classification == 2"])
         pipeline = pylasr.transform_with(tri, extrapolate=True, rmax=math.inf)
         self.assertIsInstance(pipeline, pylasr.Pipeline)

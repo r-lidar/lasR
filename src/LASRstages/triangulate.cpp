@@ -295,7 +295,7 @@ bool LASRtriangulate::extrapolate(std::vector<double>& res, double rmax) const
   }
 
   if (d == nullptr && nfilled > 0)
-    warning("No Delaunay triangulation (%u points). Values were extrapolated\n", (unsigned int)index_map.size());
+    warning("No Delaunay triangulation. Values were extrapolated\n");
 
   return true;
 }

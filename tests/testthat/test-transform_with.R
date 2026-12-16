@@ -179,22 +179,22 @@ test_that("tw fails with non orthogonal matrix",
   expect_error(exec(pipeline, on = f), "the matrix is not orthogonal")
 })
 
-# Independent IDW of the k nearest points (2D) within rmax. Returns NA when no point is within rmax and
-# NaN when the k-th and (k+1)-th nearest points are at the same distance (the choice is then arbitrary).
-idw = function(x, y, gx, gy, gz, k = 3, p = 1, rmax = 50)
+# IDW of the 3 nearest points within rmax. NA if no point is within rmax, NaN if the 3rd and 4th nearest
+# points are at the same distance (the choice is arbitrary)
+idw = function(x, y, gx, gy, gz, rmax = 50)
 {
   d = sqrt((gx - x)^2 + (gy - y)^2)
   o = order(d)
-  if (length(d) > k && d[o[k]] == d[o[k+1]]) return(NaN)
-  o = o[seq_len(min(k, length(d)))]
+  if (length(d) > 3 && d[o[3]] == d[o[4]]) return(NaN)
+  o = o[seq_len(min(3, length(d)))]
   o = o[d[o] <= rmax]
   if (length(o) == 0) return(NA_real_)
   if (d[o[1]] == 0) return(gz[o[1]])
-  w = 1/d[o]^p
+  w = 1/d[o]
   sum(w*gz[o])/sum(w)
 }
 
-test_that("tw extrapolate keeps the points outside the triangulation in hag() and normalize() (#270)",
+test_that("tw extrapolate keeps all the points with hag() and normalize() #270",
 {
   f <- system.file("extdata", "Topography.las", package="lasR")
 
@@ -207,11 +207,11 @@ test_that("tw extrapolate keeps the points outside the triangulation in hag() an
   expect_equal(n(hag(extrapolate = TRUE, rmax = Inf)), 73403)
 })
 
-test_that("tw extrapolate does not change the points covered by the triangulation and extrapolates the others with an IDW (#270)",
+test_that("tw extrapolate does not change the TIN values and computes an IDW elsewhere #270",
 {
   f <- system.file("extdata", "Topography.las", package="lasR")
 
-  # With operator '=' the points not covered keep the initial value -1. Ground Z is ~800 m.
+  # With '=' the points that are not in a triangle keep the value -1
   tri   = triangulate(filter = keep_ground())
   eb    = add_extrabytes("double", "tin", "") + add_extrabytes("double", "ext", "") + add_extrabytes("double", "ext2", "")
   init  = edit_attribute(attribute = "tin", value = -1) + edit_attribute(attribute = "ext", value = -1) + edit_attribute(attribute = "ext2", value = -1)
@@ -220,9 +220,8 @@ test_that("tw extrapolate does not change the points covered by the triangulatio
   ext2  = transform_with(tri, operator = "=", store_in_attribute = "ext2", extrapolate = TRUE, rmax = 2)
   read  = callback(function(data) data, expose = "xyzcE", no_las_update = TRUE)
 
-  # Sequential: in parallel, a point on an edge shared by two triangles gets the value of either
-  # triangle in interpolate(), which may differ by a tiny amount between 'tin' and 'ext'. The global
-  # strategy has precedence on the argument 'ncores' of exec(), so it is set for this test.
+  # Sequential: in parallel a point on an edge shared by two triangles may get the value of either triangle.
+  # The global strategy has precedence on 'ncores'.
   strategy = get_parallel_strategy()
   on.exit(if (is.null(strategy)) unset_parallel_strategy() else set_parallel_strategy(strategy), add = TRUE)
   set_parallel_strategy(sequential())
@@ -233,11 +232,11 @@ test_that("tw extrapolate does not change the points covered by the triangulatio
   covered = las$tin != -1
   expect_equal(sum(!covered), 160)
 
-  # Covered points: same value with and without extrapolation
+  # Points in a triangle: same value
   expect_identical(las$ext[covered], las$tin[covered])
   expect_identical(las$ext2[covered], las$tin[covered])
 
-  # Not covered: IDW of the 3 nearest ground points
+  # Other points: IDW of the 3 nearest ground points
   g = las[las$Classification == 2,]
   u = las[!covered,]
   expected = mapply(idw, u$X, u$Y, MoreArgs = list(gx = g$X, gy = g$Y, gz = g$Z))
@@ -245,7 +244,7 @@ test_that("tw extrapolate does not change the points covered by the triangulatio
   expect_gt(sum(ok), 150)
   expect_equal(u$ext[ok], expected[ok], tolerance = 1e-8)
 
-  # With rmax = 2 the points without ground point within 2 m are not extrapolated (left at -1 with '=')
+  # rmax = 2: the points with no ground point within 2 m keep -1
   expected = mapply(idw, u$X, u$Y, MoreArgs = list(gx = g$X, gy = g$Y, gz = g$Z, rmax = 2))
   out = is.na(expected) & !is.nan(expected)
   expect_true(any(out))
@@ -254,13 +253,13 @@ test_that("tw extrapolate does not change the points covered by the triangulatio
   ok = !is.na(expected)
   expect_equal(u$ext2[ok], expected[ok], tolerance = 1e-8)
 
-  # The same points are removed with operator '-'
+  # and are removed with '-'
   norm = transform_with(tri, extrapolate = TRUE, rmax = 2)
   ans = exec(reader_las() + tri + norm + summarise(), on = f)
   expect_equal(ans$npoints, 73403 - sum(out))
 })
 
-test_that("tw extrapolate fills the triangles discarded by max_edge (#270)",
+test_that("tw extrapolate works with max_edge #270",
 {
   f <- system.file("extdata", "Topography.las", package="lasR")
 
@@ -273,25 +272,25 @@ test_that("tw extrapolate fills the triangles discarded by max_edge (#270)",
   expect_equal(ans$npoints, 73403)
 })
 
-test_that("tw extrapolate works without triangulation (fewer than 3 points) (#270)",
+test_that("tw extrapolate works without triangulation #270",
 {
   f <- system.file("extdata", "Topography.las", package="lasR")
 
-  # Only the two ground points with the lowest X: the triangulation is not built
+  # Only 2 ground points: no triangulation
   tri   = triangulate(filter = c("Classification == 2", "X < 273357.3"))
   eb    = add_extrabytes("double", "ext", "")
   init  = edit_attribute(attribute = "ext", value = -1)
   ext   = transform_with(tri, operator = "=", store_in_attribute = "ext", extrapolate = TRUE, rmax = Inf)
   read  = callback(function(data) data, expose = "xyzcE", no_las_update = TRUE)
 
-  # The warnings of lasR are printed on stderr
+  # Warnings are printed in stderr
   out = capture.output(las <- exec(reader_las() + tri + eb + init + ext + read, on = f), type = "message")
-  expect_true(any(grepl("No Delaunay triangulation. Values were extrapolated from the 2 triangulated points", out)))
+  expect_true(any(grepl("No Delaunay triangulation. Values were extrapolated", out)))
 
   g = las[las$Classification == 2 & las$X < 273357.3,]
   expect_equal(nrow(g), 2)
 
-  # Fewer than k = 3 vertices: the 2 vertices are used. A vertex gets its own value.
+  # IDW of the 2 points, which get their own value
   expect_true(all(las$ext != -1))
   expect_identical(las$ext[las$Classification == 2 & las$X < 273357.3], g$Z)
   i = seq(1, nrow(las), by = 97)
@@ -303,7 +302,7 @@ test_that("tw extrapolate works without triangulation (fewer than 3 points) (#27
   expect_equal(ans$npoints, 0)
   expect_true(any(grepl("No Delaunay triangulation. All points were discarded", out)))
 
-  # rmax = 100 does not reach the farthest points. rmax = Inf reaches all of them.
+  # rmax = 100 does not reach all the points, rmax = Inf does
   dmin = pmin(sqrt((las$X - g$X[1])^2 + (las$Y - g$Y[1])^2), sqrt((las$X - g$X[2])^2 + (las$Y - g$Y[2])^2))
   expect_true(any(dmin > 100))
   ans = exec(reader_las() + tri + transform_with(tri, extrapolate = TRUE, rmax = 100) + summarise(), on = f)
@@ -312,7 +311,7 @@ test_that("tw extrapolate works without triangulation (fewer than 3 points) (#27
   expect_equal(ans$npoints, 73403)
 })
 
-test_that("tw extrapolate is only supported with a triangulation, a logical extrapolate and a positive rmax (#270)",
+test_that("tw extrapolate checks its arguments #270",
 {
   f <- system.file("extdata", "Topography.las", package="lasR")
 
@@ -325,15 +324,15 @@ test_that("tw extrapolate is only supported with a triangulation, a logical extr
   expect_error(transform_with(mesh, extrapolate = NA), "'extrapolate' must be TRUE or FALSE")
   expect_error(transform_with(mesh, extrapolate = "yes"), "'extrapolate' must be TRUE or FALSE")
 
-  # rmax is checked even without extrapolation: NA, NaN and values <= 0 are rejected (Inf means no limit)
-  msg = "'rmax' must be a number greater than 0"
+  # rmax is checked even without extrapolation
+  msg = "'rmax' must be a positive number"
   expect_error(transform_with(mesh, rmax = NA), msg)
   expect_error(transform_with(mesh, extrapolate = TRUE, rmax = 0), msg)
   expect_error(hag(rmax = c(1, 2)), msg)
   expect_s3_class(transform_with(mesh, rmax = Inf), "PipelinePtr")
   expect_output(print(transform_with(mesh, extrapolate = TRUE, rmax = Inf)), "rmax : Inf")
 
-  # The same checks in C++, for the users of the JSON and Python APIs
+  # Same checks in C++ for JSON and Python
   info = lasR:::.APIOPERATIONS$get_stage_info(dtm)
   bad = lasR:::.APISTAGES$transform_with(info$uid, "-", "", TRUE, TRUE, 50)
   expect_error(exec(reader_las() + mesh + dtm + bad, on = f), "only supported with a triangulation")

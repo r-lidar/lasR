@@ -1432,22 +1432,12 @@ triangulate = function(max_edge = 0, filter = "", ofile = "", use_attribute = "Z
 #' the rigid transformation described by the matrix. This stage modifies the point cloud in the pipeline
 #' but does not produce any output.
 #'
-#' @section Points without a value:
-#' With a triangulation, only the points covered by a triangle get a value. Points outside the convex
-#' hull of the triangulated points (e.g. at the edges of a file processed without buffer, or at the outer
-#' edges of a collection), points in a triangle discarded by `max_edge` (see \link{triangulate}), and all
-#' the points if there are fewer than 3 triangulated points, are not covered. With a raster, the points
-#' outside the raster or in an NA cell have no value either (with `bilinear = TRUE`, a point in an NA cell
-#' has no value only if the neighbouring cells used by the interpolation are NA too). **With
-#' `operator = "-"` or `"+"` these points are removed from the point cloud.** With `operator = "="` they
-#' are kept and `store_in_attribute` is left unchanged.\cr\cr
-#' With a triangulation and `extrapolate = TRUE`, the points not covered by a triangle get instead the
-#' inverse distance weighted value (weights 1/d) of their 3 nearest triangulated points among those
-#' within a 2D distance `rmax`, like the default extrapolation of `lidR::tin()`. Points covered by a
-#' triangle get exactly the same value as without `extrapolate`. Outside the triangulation the value is
-#' an approximation that becomes less reliable as the distance to the triangulated points increases.
-#' Points with no triangulated point within `rmax` are still removed (or left unchanged with
-#' `operator = "="`).
+#' @section Points without value:
+#' With a triangulation, the points that are not in a triangle (e.g. outside the convex hull of the
+#' triangulated points) are removed with the operators '-' and '+', and left unchanged with '='. The same
+#' applies with a raster to the points that have no raster value. With `extrapolate = TRUE`, the points
+#' that are not in a triangle get instead the inverse distance weighted value of the 3 nearest
+#' triangulated points within `rmax`, like in `lidR::tin()`.
 #'
 #' @section RTM Matriz:
 #' **Warning:** `lasR` uses bounding boxes oriented along the XY axes of each processed chunk to manage
@@ -1466,12 +1456,10 @@ triangulate = function(max_edge = 0, filter = "", ofile = "", use_attribute = "Z
 #' a triangulation or a raster). Required when `operator = "="`.
 #' @param bilinear bool. If the stage is a raster stage, the Z values are interpolated with a bilinear
 #' interpolation. FALSE to desactivate it.
-#' @param extrapolate bool. Only with a triangulation. If `TRUE`, the points not covered by a triangle
-#' get a value extrapolated from the nearest triangulated points within `rmax` instead of being removed
-#' (or left unchanged with '='). See section 'Points without a value'.
-#' @param rmax numeric. Used with `extrapolate = TRUE`. Maximum 2D distance, in the units of the
-#' coordinate reference system (e.g. meters), between a point and the triangulated points used to
-#' extrapolate its value. `Inf` for no limit.
+#' @param extrapolate bool. Only with a triangulation. If TRUE, the points that are not in a triangle get
+#' an extrapolated value (see section 'Points without value').
+#' @param rmax numeric. Maximum distance (in CRS units) to the triangulated points used by `extrapolate`.
+#' `Inf` for no limit.
 #'
 #' @template return-pointcloud
 #'
@@ -1484,7 +1472,7 @@ triangulate = function(max_edge = 0, filter = "", ofile = "", use_attribute = "Z
 #' pipeline <- mesh + trans + write_las()
 #' ans <- exec(pipeline, on = f)
 #'
-#' # keep the points outside the triangulation of the ground points
+#' # with extrapolation
 #' trans <- transform_with(mesh, extrapolate = TRUE)
 #' pipeline <- mesh + trans + write_las()
 #' ans <- exec(pipeline, on = f)
@@ -1540,7 +1528,7 @@ transform_with = function(stage, operator = "-", store_in_attribute = "", biline
     stop("'extrapolate' must be TRUE or FALSE")
 
   if (!is.numeric(rmax) || length(rmax) != 1L || is.na(rmax) || rmax <= 0)
-    stop("'rmax' must be a number greater than 0")
+    stop("'rmax' must be a positive number")
 
   if (extrapolate && s$name != "triangulate")
     stop("'extrapolate' is only supported with a triangulation")

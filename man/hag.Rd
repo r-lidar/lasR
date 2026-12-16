@@ -10,12 +10,10 @@ normalize(extrapolate = FALSE, rmax = 50)
 hag(extrapolate = FALSE, rmax = 50)
 }
 \arguments{
-\item{extrapolate}{bool. If \code{TRUE}, the points not covered by the triangulation get a value
-extrapolated from the nearest ground points within \code{rmax} instead of being removed. See
-\link{transform_with}.}
+\item{extrapolate}{bool. If TRUE, the points outside the triangulation get a value extrapolated from
+the 3 nearest ground points within \code{rmax} instead of being removed.}
 
-\item{rmax}{numeric. Used with \code{extrapolate = TRUE}. Maximum 2D distance, in the units of the
-coordinate reference system, between a point and the ground points used to extrapolate its value.
+\item{rmax}{numeric. Maximum distance (in CRS units) to the ground points used by \code{extrapolate}.
 \code{Inf} for no limit.}
 }
 \description{
@@ -24,18 +22,16 @@ triangulating the ground points and then using \code{transform_with} to linearly
 for each point within the corresponding triangles. The \code{normalize()} function modifies the Z elevation
 values, effectively flattening the topography and normalizing the point cloud based on Height Above Ground (HAG).
 In contrast, the \code{hag()} function records the HAG in an extrabyte attribute named 'HAG', while preserving
-the original Z coordinates (Height Above Sea Level).\cr\cr
-Points that are not covered by the triangulation of the ground points, typically at the edges of a
-file processed without buffer, are removed. With \code{extrapolate = TRUE} they get instead a value
-extrapolated from the nearest ground points if a ground point is within \code{rmax}
-(see \link{transform_with}).
+the original Z coordinates (Height Above Sea Level). The points outside the triangulation of the ground
+points (e.g. at the edges of a file processed without buffer) are removed, unless they are extrapolated
+with \code{extrapolate = TRUE} (see \link{transform_with}).
 }
 \examples{
 f <- system.file("extdata", "Topography.las", package="lasR")
 pipeline <- reader() + normalize() + write_las()
 exec(pipeline, on = f)
 
-# keep the points outside the triangulation of the ground points
+# with extrapolation
 pipeline <- reader() + hag(extrapolate = TRUE) + write_las()
 exec(pipeline, on = f)
 }
