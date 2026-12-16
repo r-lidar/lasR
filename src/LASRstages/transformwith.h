@@ -22,8 +22,6 @@ private:
   int op;
   bool bilinear;
   bool extrapolate;
-  int extrapolate_k;
-  double extrapolate_p;
   double rmax;
   std::string attribute;
   enum operators {ADD, SUB, SET};

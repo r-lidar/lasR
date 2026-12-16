@@ -10,8 +10,6 @@ bool LASRtransformwith::set_parameters(const nlohmann::json& stage)
   bilinear = stage.value("bilinear", true);
   extrapolate = stage.value("extrapolate", false);
   rmax = stage.value("rmax", 50.0);
-  extrapolate_k = stage.value("extrapolate_k", 3);
-  extrapolate_p = stage.value("extrapolate_p", 1.0);
 
   if (op == "-")
     this->op = SUB;
@@ -31,25 +29,16 @@ bool LASRtransformwith::set_parameters(const nlohmann::json& stage)
     return false;
   }
 
-  if (extrapolate)
+  if (extrapolate && (connections.empty() || dynamic_cast<LASRtriangulate*>(connections.begin()->second) == nullptr))
   {
-    if (connections.empty() || dynamic_cast<LASRtriangulate*>(connections.begin()->second) == nullptr)
-    {
-      last_error = "'extrapolate' is only supported with a triangulation";
-      return false;
-    }
+    last_error = "'extrapolate' is only supported with a triangulation";
+    return false;
+  }
 
-    if (!(rmax > 0))
-    {
-      last_error = "'rmax' must be greater than 0";
-      return false;
-    }
-
-    if (extrapolate_k < 1 || !(extrapolate_p >= 0))
-    {
-      last_error = "'extrapolate_k' must be >= 1 and 'extrapolate_p' must be >= 0";
-      return false;
-    }
+  if (extrapolate && !(rmax > 0))
+  {
+    last_error = "'rmax' must be positive";
+    return false;
   }
 
   return true;
@@ -195,8 +184,8 @@ bool LASRtransformwith::process(PointCloud*& las)
       if (!triangulation->interpolate(hag, nullptr))
         return false;
 
-      // Points not covered by the triangulation get a value from the nearest vertices
-      if (extrapolate && !triangulation->extrapolate(hag, extrapolate_k, extrapolate_p, rmax))
+      // Points outside the triangulation
+      if (extrapolate && !triangulation->extrapolate(hag, rmax))
         return false;
     }
     else if (rasterization != nullptr)

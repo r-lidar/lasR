@@ -14,7 +14,7 @@
 
 namespace
 {
-  // nanoflann adaptor over 2D points (x,y interleaved)
+  // nanoflann adaptor for a vector of interleaved x,y
   struct XYAdaptor
   {
     const std::vector<double>& xy;
@@ -211,10 +211,9 @@ bool LASRtriangulate::interpolate(std::vector<double>& res, const Raster* raster
   return true;
 }
 
-// Fallback for the points that interpolate() left NA (not covered by any triangle). Each such point gets
-// the inverse distance weighted value (weights 1/d^p, 2D distance) of its k nearest vertices among those
-// within rmax. A point with no vertex within rmax remains NA. Works without triangulation (d == nullptr).
-bool LASRtriangulate::extrapolate(std::vector<double>& res, int k, double p, double rmax) const
+// Points not covered by the triangulation (NA) get the inverse distance weighted value of the 3 nearest
+// vertices within rmax. Works also if the triangulation was not computed (d == nullptr).
+bool LASRtriangulate::extrapolate(std::vector<double>& res, double rmax) const
 {
   if (index_map.empty()) return true;
 
@@ -230,7 +229,7 @@ bool LASRtriangulate::extrapolate(std::vector<double>& res, int k, double p, dou
   double xoffset = (las->header->min_x+las->header->max_x)/2;
   double yoffset = (las->header->min_y+las->header->max_y)/2;
 
-  // Coordinates and values of the vertices. Only built when needed and freed on return.
+  // Coordinates and values of the vertices
   AttributeAccessor accessor(use_attribute);
   std::vector<double> xy(2*index_map.size());
   std::vector<double> z(index_map.size());
@@ -248,68 +247,55 @@ bool LASRtriangulate::extrapolate(std::vector<double>& res, int k, double p, dou
   XYAdaptor adaptor(xy);
   KDTree2D kdtree(2, adaptor, nanoflann::KDTreeSingleIndexAdaptorParams(10));
 
+  size_t k = std::min<size_t>(3, index_map.size());
   double rmax2 = rmax*rmax;
-
-  // There are no more neighbours than vertices
-  size_t kmax = std::min<size_t>(k, index_map.size());
-
   size_t nfilled = 0;
 
-  #pragma omp parallel num_threads(ncpu)
+  #pragma omp parallel for num_threads(ncpu) reduction(+:nfilled)
+  for (size_t m = 0 ; m < missing.size() ; m++)
   {
+    if (progress->interrupted()) continue;
+
+    size_t i = missing[m];
+
     Point P;
     P.set_schema(&las->header->schema);
+    if (!las->get_point(i, &P)) continue;
 
-    std::vector<KDTree2D::IndexType> indices(kmax);
-    std::vector<double> dists(kmax);
+    // Squared distances in increasing order
+    KDTree2D::IndexType indices[3];
+    double dists[3];
+    double query[2] = { P.get_x() - xoffset, P.get_y() - yoffset };
+    size_t n = kdtree.knnSearch(query, k, indices, dists);
 
-    #pragma omp for reduction(+:nfilled)
-    for (size_t m = 0 ; m < missing.size() ; m++)
+    double sum_w = 0;
+    double sum_wz = 0;
+    for (size_t j = 0 ; j < n ; j++)
     {
-      if (progress->interrupted()) continue;
+      if (dists[j] > rmax2) break;
 
-      size_t i = missing[m];
-
-      if (!las->get_point(i, &P)) continue;
-
-      double query[2] = { P.get_x() - xoffset, P.get_y() - yoffset };
-      size_t n = kdtree.knnSearch(query, kmax, indices.data(), dists.data());
-
-      // dists are squared distances sorted in increasing order
-      double sum_w = 0;
-      double sum_wz = 0;
-      for (size_t j = 0 ; j < n ; j++)
+      // The point is on a vertex
+      if (dists[j] == 0)
       {
-        double d2 = dists[j];
-        if (d2 > rmax2) break;
-
-        if (d2 == 0)
-        {
-          sum_w = 1;
-          sum_wz = z[indices[j]];
-          break;
-        }
-
-        double w = 1/std::pow(d2, p/2);
-        sum_w += w;
-        sum_wz += w*z[indices[j]];
+        sum_w = 1;
+        sum_wz = z[indices[j]];
+        break;
       }
 
-      if (sum_w > 0)
-      {
-        res[i] = sum_wz/sum_w;
-        nfilled++;
-      }
+      double w = 1/std::sqrt(dists[j]);
+      sum_w += w;
+      sum_wz += w*z[indices[j]];
+    }
+
+    if (sum_w > 0)
+    {
+      res[i] = sum_wz/sum_w;
+      nfilled++;
     }
   }
 
-  // Without triangulation all the values are extrapolated. If none could be, the behaviour (and the
-  // warning of transform_with()) is the same as without extrapolation.
   if (d == nullptr && nfilled > 0)
-  {
-    unsigned int n = index_map.size();
-    warning("No Delaunay triangulation. Values were extrapolated from the %u triangulated point%s\n", n, (n > 1) ? "s" : "");
-  }
+    warning("No Delaunay triangulation (%u points). Values were extrapolated\n", (unsigned int)index_map.size());
 
   return true;
 }
