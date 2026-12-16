@@ -20,6 +20,13 @@ bool LASRsamplingpoisson::set_parameters(const nlohmann::json& stage)
 {
   distance = stage.at("distance");
   shuffle_size = stage.value("shuffle_size", 10000);
+
+  if (distance <= 0)
+  {
+    last_error = "distance must be > 0";
+    return false;
+  }
+
   return true;
 }
 
@@ -28,7 +35,7 @@ bool LASRsamplingpoisson::process(PointCloud*& las)
   double r_square = distance*distance;
   double res = distance; // Cell size for the grid
 
-  std::unordered_map<int, std::vector<PointXYZ>> uregistry;
+  std::unordered_map<size_t, std::vector<PointXYZ>> uregistry;
   std::vector<std::vector<PointXYZ>> vregistry;
   bool use_vregistry = false;
 
@@ -50,14 +57,23 @@ bool LASRsamplingpoisson::process(PointCloud*& las)
   rymax = ROUNDANY(rymax + 0.5 * res, res);
   rzmax = ROUNDANY(rzmax + 0.5 * res, res);
 
-  size_t length = (rxmax - rxmin) / res;
-  size_t width  = (rymax - rymin) / res;
-  size_t height = (rzmax - rzmin) / res;
-  size_t nvoxels = length*width*height;
+  size_t length = voxel_count(rxmin, rxmax, res, (las->header->max_x - rxmin) / res);
+  size_t width  = voxel_count(rymin, rymax, res, (las->header->max_y - rymin) / res);
+  size_t height = voxel_count(rzmin, rzmax, res, (las->header->max_z - rzmin) / res);
+
+  // A count that does not fit in an int (0) is clamped to INT_MAX, unlike in sampling_voxel: the far
+  // voxels merge into the last one, which only adds distance checks. Clamping is monotone and does not
+  // increase the distance between indices, so two points closer than distance are still in the same
+  // or adjacent voxels. The keys are size_t: they may wrap around and collide in uregistry, same effect.
+  if (length == 0) length = INT_MAX;
+  if (width == 0) width = INT_MAX;
+  if (height == 0) height = INT_MAX;
+
+  double nvoxels = (double)length*width*height; // double: no wrap-around
 
   if (nvoxels < INT_MAX/sizeof(std::vector<PointXYZ>)) // Cells numbers are stored has int
   {
-    vregistry.resize(nvoxels);
+    vregistry.resize((size_t)nvoxels);
     use_vregistry = true;
   }
 
@@ -82,12 +98,12 @@ bool LASRsamplingpoisson::process(PointCloud*& las)
     double py = las->point.get_y();
     double pz = las->point.get_z();
 
-    // Voxel of this point
-    int nx = std::floor((px - rxmin) / res);
-    int ny = std::floor((py - rymin) / res);
-    int nz = std::floor((pz - rzmin) / res);
+    // Voxel of this point. As in sampling_voxel, the clamped indices give vkey < nvoxels
+    int nx = voxel_index(px, rxmin, res, length);
+    int ny = voxel_index(py, rymin, res, width);
+    int nz = voxel_index(pz, rzmin, res, height);
 
-    int vkey = nx + ny*length + nz*length*width;
+    size_t vkey = nx + ny*length + nz*length*width;
     // Do we retain this point? We will look into the 27 neighbors to find if it is not too close to an already inserted points
     bool valid = true;
 
@@ -133,8 +149,10 @@ bool LASRsamplingpoisson::process(PointCloud*& las)
           {
             if (dx == 0 && dy == 0 && dz == 0) continue;
 
-            int key2 = (nx+dx) + (ny+dy)*length + (nz+dz)*length*width;
-            if (key2 < 0 || key2 >= (int)vregistry.size()) continue; // This happens at the edges where the voxels are not allocated
+            // This happens at the edges where the voxels are not allocated. Checked on each axis and not
+            // with vregistry.size(), which is 0 when uregistry is used
+            if (nx+dx < 0 || ny+dy < 0 || nz+dz < 0 || nx+dx >= (int)length || ny+dy >= (int)width || nz+dz >= (int)height) continue;
+            size_t key2 = (nx+dx) + (ny+dy)*length + (nz+dz)*length*width;
 
             // If there are points the voxel
             if (use_vregistry)
@@ -151,7 +169,7 @@ bool LASRsamplingpoisson::process(PointCloud*& las)
             }
             else
             {
-              auto it = uregistry.find(vkey);
+              auto it = uregistry.find(key2);
               if (it != uregistry.end())
               {
                 for (const auto& p : it->second)
@@ -206,12 +224,19 @@ bool LASRsamplingvoxels::set_parameters(const nlohmann::json& stage)
 {
   res = stage.at("res");
   shuffle_size = stage.value("shuffle_size", 10000);
+
+  if (res <= 0)
+  {
+    last_error = "res must be > 0";
+    return false;
+  }
+
   return true;
 }
 
 bool LASRsamplingvoxels::process(PointCloud*& las)
 {
-  std::unordered_set<int> uregistry;
+  std::unordered_set<Voxel, VoxelHash> uregistry; // Keyed by the three indices: no overflow
   std::vector<bool> bitregistry;
   bool use_bitregistry = false;
 
@@ -233,14 +258,19 @@ bool LASRsamplingvoxels::process(PointCloud*& las)
   rymax = ROUNDANY(rymax + 0.5 * res, res);
   rzmax = ROUNDANY(rzmax + 0.5 * res, res);
 
-  int length = (rxmax - rxmin)/res;
-  int width  = (rymax - rymin)/res;
-  int height = (rzmax - rzmin)/res;
+  int length = voxel_count(rxmin, rxmax, res, (las->header->max_x - rxmin) / res);
+  int width  = voxel_count(rymin, rymax, res, (las->header->max_y - rymin) / res);
+  int height = voxel_count(rzmin, rzmax, res, (las->header->max_z - rzmin) / res);
+  if (length == 0 || width == 0 || height == 0)
+  {
+    last_error = "res is too small for the extent: more than 2^31 - 1 voxels along an axis";
+    return false;
+  }
 
-  size_t nvoxels = (size_t)length*(size_t)width*(size_t)height;
+  double nvoxels = (double)length*width*height; // double: no wrap-around
   if (nvoxels < INT_MAX) // Cells numbers are stored has int
   {
-    bitregistry.resize(nvoxels);
+    bitregistry.resize((size_t)nvoxels);
     use_bitregistry = true;
   }
 
@@ -260,15 +290,17 @@ bool LASRsamplingvoxels::process(PointCloud*& las)
       continue;
     }
 
-    // Voxel of this point
-    int nx = std::floor((las->point.get_x() - rxmin) / res);
-    int ny = std::floor((las->point.get_y() - rymin) / res);
-    int nz = std::floor((las->point.get_z() - rzmin) / res);
-    int key = nx + ny*length + nz*length*width;
+    // Voxel of this point. The counts are >= 1 and the indices are clamped into [0, count-1], so
+    // 0 <= key < length*width*height = nvoxels, the size of bitregistry. bitregistry is used only
+    // if nvoxels < INT_MAX, so key does not overflow (#354: unclamped indices wrote past the end).
+    int nx = voxel_index(las->point.get_x(), rxmin, res, length);
+    int ny = voxel_index(las->point.get_y(), rymin, res, width);
+    int nz = voxel_index(las->point.get_z(), rzmin, res, height);
 
     // Do we retain this point ? We look into the registry to know if the voxel exist. If not, we retain the point.
     if (use_bitregistry)
     {
+      int key = nx + ny*length + nz*length*width;
       if (!bitregistry[key])
       {
         bitregistry[key] = true;
@@ -281,7 +313,7 @@ bool LASRsamplingvoxels::process(PointCloud*& las)
     }
     else
     {
-      if (uregistry.insert(key).second)
+      if (uregistry.insert(Voxel(nx, ny, nz)).second)
         n++;
       else
         las->delete_point();
@@ -310,6 +342,12 @@ bool LASRsamplingpixels::set_parameters(const nlohmann::json& stage)
   use_attribute = stage.value("use_attribute", "Z");
   shuffle_size = stage.value("shuffle_size", 10000);
 
+  if (res <= 0)
+  {
+    last_error = "res must be > 0";
+    return false;
+  }
+
   if (method != "random" && method != "min" && method != "max")
   {
     last_error = "Invalid method " + method;
@@ -329,7 +367,7 @@ bool LASRsamplingpixels::process(PointCloud*& las)
 
 bool LASRsamplingpixels::random(PointCloud*& las)
 {
-  std::unordered_set<int> uregistry;
+  std::unordered_set<int64_t> uregistry;
   std::vector<bool> bitregistry;
   bool use_bitregistry = false;
 
@@ -341,10 +379,20 @@ bool LASRsamplingpixels::random(PointCloud*& las)
   double rymin = las->header->min_y;
   double rxmax = las->header->max_x;
   double rymax = las->header->max_y;
-  Grid grid(rxmin, rymin, rxmax, rymax, res);
+
+  // A Grid of more than INT_MAX cells cannot be built (its number of cells is an int): the cells of
+  // LargeGrid, the same geometry in 64 bits, go in the hash set instead.
+  LargeGrid lgrid(rxmin, rymin, rxmax, rymax, res);
+  bool large = lgrid.get_ncells() > INT_MAX;
+  if (large && !lgrid.valid())
+  {
+    last_error = "res is too small for the extent: more than 2^31 - 1 columns or rows";
+    return false;
+  }
+  Grid grid = large ? Grid() : Grid(rxmin, rymin, rxmax, rymax, res);
 
   size_t npixels = grid.get_ncells();
-  if (npixels < INT_MAX) // Cells numbers are stored has int
+  if (!large && npixels < INT_MAX) // Cells numbers are stored has int
   {
     bitregistry.resize(npixels);
     use_bitregistry = true;
@@ -362,7 +410,9 @@ bool LASRsamplingpixels::random(PointCloud*& las)
     if (pointfilter.filter(&las->point)) continue;
 
     // Pixel of this point
-    int key = grid.cell_from_xy(las->point.get_x(), las->point.get_y());
+    double x = las->point.get_x();
+    double y = las->point.get_y();
+    int64_t key = large ? lgrid.cell_from_xy_clamped(x, y) : grid.cell_from_xy_clamped(x, y);
 
     // Do we retain this point ? We look into the registry to know if the pixel exist. If not, we retain the point.
     if (use_bitregistry)
@@ -410,6 +460,11 @@ bool LASRsamplingpixels::highest(PointCloud*& las, bool high)
   double rymin = las->header->min_y;
   double rxmax = las->header->max_x;
   double rymax = las->header->max_y;
+  if (grid_ncells(rxmin, rymin, rxmax, rymax, res) > INT_MAX)
+  {
+    last_error = "res is too small for the extent: more than 2^31 - 1 cells";
+    return false;
+  }
   Grid grid(rxmin, rymin, rxmax, rymax, res);
 
   size_t npixels = grid.get_ncells();
@@ -437,7 +492,7 @@ bool LASRsamplingpixels::highest(PointCloud*& las, bool high)
     double x = las->point.get_x();
     double y = las->point.get_y();
     double z = accessor(&las->point);
-    int cell = grid.cell_from_xy(x,y);
+    int cell = grid.cell_from_xy_clamped(x,y);
 
     if ((high && registry[cell].second < z) || (!high && registry[cell].second > z))
       registry[cell] = {las->current_point, z};
@@ -449,7 +504,7 @@ bool LASRsamplingpixels::highest(PointCloud*& las, bool high)
 
     double x = las->point.get_x();
     double y = las->point.get_y();
-    int cell = grid.cell_from_xy(x,y);
+    int cell = grid.cell_from_xy_clamped(x,y);
 
     if (registry[cell].first != las->current_point)
       las->point.set_deleted();

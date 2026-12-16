@@ -30,22 +30,26 @@ bool LASRivf::process(PointCloud*& las)
   rymax = ROUNDANY(rymax + 0.5 * res_y, res_y);
   rzmax = ROUNDANY(rzmax + 0.5 * res_z, res_z);
 
-  // 3. Calculate Grid Dimensions
-  // Ensure we don't divide by zero (safety check) and use floor/ceil correctly
-  int length = (int)((rxmax - rxmin) / res_x);
-  int width  = (int)((rymax - rymin) / res_y);
-  int height = (int)((rzmax - rzmin) / res_z);
+  // Pre-calculate inverse resolution for speed (multiplication is faster than division)
+  double inv_res_x = 1.0 / res_x;
+  double inv_res_y = 1.0 / res_y;
+  double inv_res_z = 1.0 / res_z;
 
-  // Safety clamp for empty dimensions (e.g. flat clouds)
-  if (length < 1) length = 1;
-  if (width < 1) width = 1;
-  if (height < 1) height = 1;
+  // 3. Calculate Grid Dimensions (see Grid.h)
+  int length = voxel_count(rxmin, rxmax, res_x, (las->header->max_x - rxmin) * inv_res_x);
+  int width  = voxel_count(rymin, rymax, res_y, (las->header->max_y - rymin) * inv_res_y);
+  int height = voxel_count(rzmin, rzmax, res_z, (las->header->max_z - rzmin) * inv_res_z);
+  if (length == 0 || width == 0 || height == 0)
+  {
+    last_error = "res is too small for the extent: more than 2^31 - 1 voxels along an axis";
+    return false;
+  }
 
-  size_t nvoxels = (size_t)length * (size_t)width * (size_t)height;
+  double nvoxels = (double)length * width * height; // double: no wrap-around
 
   if (!force_map && nvoxels < INT_MAX/sizeof(int))
   {
-    vregistry.resize(nvoxels);
+    vregistry.resize((size_t)nvoxels);
     std::fill(vregistry.begin(), vregistry.end(), 0);
     use_vregistry = true;
   }
@@ -58,19 +62,14 @@ bool LASRivf::process(PointCloud*& las)
   // Use size_t for vkey to prevent overflow during calculation if grid is large
   size_t vkey;
 
-  // Pre-calculate inverse resolution for speed (multiplication is faster than division)
-  double inv_res_x = 1.0 / res_x;
-  double inv_res_y = 1.0 / res_y;
-  double inv_res_z = 1.0 / res_z;
-
   while (las->read_point())
   {
     if (pointfilter.filter(&las->point)) continue;
 
-    // 4. Update Index Calculation
-    int nx = std::floor((las->point.get_x() - rxmin) * inv_res_x);
-    int ny = std::floor((las->point.get_y() - rymin) * inv_res_y);
-    int nz = std::floor((las->point.get_z() - rzmin) * inv_res_z);
+    // 4. Update Index Calculation, clamped into the grid (see Grid.h)
+    int nx = voxel_index((las->point.get_x() - rxmin) * inv_res_x, length);
+    int ny = voxel_index((las->point.get_y() - rymin) * inv_res_y, width);
+    int nz = voxel_index((las->point.get_z() - rzmin) * inv_res_z, height);
 
     for (int i : {-1,0,1})
     {
@@ -114,10 +113,10 @@ bool LASRivf::process(PointCloud*& las)
   {
     if (pointfilter.filter(&las->point)) continue;
 
-    // Repeat index calculation
-    int nx = std::floor((las->point.get_x() - rxmin) * inv_res_x);
-    int ny = std::floor((las->point.get_y() - rymin) * inv_res_y);
-    int nz = std::floor((las->point.get_z() - rzmin) * inv_res_z);
+    // Repeat index calculation. The indices are in the grid, so vkey < nvoxels (#354: they were not)
+    int nx = voxel_index((las->point.get_x() - rxmin) * inv_res_x, length);
+    int ny = voxel_index((las->point.get_y() - rymin) * inv_res_y, width);
+    int nz = voxel_index((las->point.get_z() - rzmin) * inv_res_z, height);
 
     int count;
 
@@ -153,5 +152,12 @@ bool LASRivf::set_parameters(const nlohmann::json& stage)
   n = stage.value("n", 6);
   classification = stage.value("class", 18);
   force_map = stage.value("force_map", false);
+
+  if (res_x <= 0 || res_y <= 0 || res_z <= 0)
+  {
+    last_error = "res must be > 0";
+    return false;
+  }
+
   return true;
 }

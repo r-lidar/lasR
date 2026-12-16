@@ -32,11 +32,22 @@ bool LASRfiltergrid::set_parameters(const nlohmann::json& stage)
   if (op == "max") this->op = MAX;
   if (op == "min") this->op = MIN;
 
+  if (res <= 0)
+  {
+    last_error = "res must be > 0";
+    return false;
+  }
+
   return true;
 }
 
 bool LASRfiltergrid::process(PointCloud*& las)
 {
+  if (grid_ncells(las->header->min_x, las->header->min_y, las->header->max_x, las->header->max_y, res) > INT_MAX)
+  {
+    last_error = "res is too small for the extent: more than 2^31 - 1 cells";
+    return false;
+  }
   Grid grid(las->header->min_x, las->header->min_y, las->header->max_x, las->header->max_y, res);
   std::vector<std::pair<double, unsigned int>> selected_points;
   selected_points.resize(grid.get_ncells());
@@ -51,7 +62,7 @@ bool LASRfiltergrid::process(PointCloud*& las)
     double y = las->point.get_y();
     double z = las->point.get_z();
     unsigned int id = las->current_point;
-    int cell = grid.cell_from_xy(x,y);
+    int cell = grid.cell_from_xy_clamped(x,y);
 
     auto& p = selected_points[cell];
 
