@@ -9,6 +9,7 @@
 - Doc: `%between%` is documented as inclusive on the lower bound and exclusive on the upper bound (`[x, y[`), unlike `keep_z_between()` which is inclusive on both bounds. #287
 - Fix: writing COPC files read from COPC files with `*` in the output name produced `.copc.copc.laz` files. The `.copc` suffix is now removed from chunk names. #330
 - Fix: `sampling_voxel()` and `sampling_poisson()` could write outside their voxel registry and crash (segfault or heap corruption) #354
+- Fix: `sampling_poisson()` on large point clouds (more than ~90 million voxels) only enforced the minimum distance between points of the same voxel. Points closer than `distance` but in neighbouring voxels could both be retained.
 
 # lasR 0.22
 

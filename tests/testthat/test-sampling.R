@@ -127,3 +127,14 @@ test_that("voxel and poisson sampling do not write outside the grid (#354)",
   ans = exec(sampling_poisson(1) + summarise(), on = las)
   expect_equal(ans$npoints, n+1)
 })
+
+test_that("poisson sampling checks neighbour cells on large grids",
+{
+  # The extent is large enough to use the hash map registry instead of the vector registry.
+  # The last two points are 1 apart in two different cells: only one of them must be retained.
+  las = data.frame(X = c(0, 1000, 499, 500), Y = c(0, 1000, 500, 500), Z = c(0, 1000, 500, 500))
+  attr(las, "crs") = ""
+
+  ans = exec(sampling_poisson(2) + summarise(), on = las)
+  expect_equal(ans$npoints, 3)
+})

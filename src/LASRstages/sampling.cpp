@@ -138,7 +138,7 @@ bool LASRsamplingpoisson::process(PointCloud*& las)
             if (dx == 0 && dy == 0 && dz == 0) continue;
 
             int key2 = (nx+dx) + (ny+dy)*length + (nz+dz)*length*width;
-            if (key2 < 0 || key2 >= (int)vregistry.size()) continue; // This happens at the edges where the voxels are not allocated
+            if (use_vregistry && (key2 < 0 || key2 >= (int)vregistry.size())) continue; // This happens at the edges where the voxels are not allocated
 
             // If there are points the voxel
             if (use_vregistry)
@@ -155,7 +155,7 @@ bool LASRsamplingpoisson::process(PointCloud*& las)
             }
             else
             {
-              auto it = uregistry.find(vkey);
+              auto it = uregistry.find(key2);
               if (it != uregistry.end())
               {
                 for (const auto& p : it->second)
