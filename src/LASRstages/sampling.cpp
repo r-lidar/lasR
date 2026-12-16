@@ -215,7 +215,7 @@ bool LASRsamplingvoxels::set_parameters(const nlohmann::json& stage)
 
 bool LASRsamplingvoxels::process(PointCloud*& las)
 {
-  std::unordered_set<int> uregistry;
+  std::unordered_set<int64_t> uregistry;
   std::vector<bool> bitregistry;
   bool use_bitregistry = false;
 
@@ -271,7 +271,7 @@ bool LASRsamplingvoxels::process(PointCloud*& las)
     nx = std::clamp(nx, 0, length-1);
     ny = std::clamp(ny, 0, width-1);
     nz = std::clamp(nz, 0, height-1);
-    int key = nx + ny*length + nz*length*width;
+    int64_t key = nx + (int64_t)ny*length + (int64_t)nz*length*width; // 64 bits: length*width*height may exceed INT_MAX
 
     // Do we retain this point ? We look into the registry to know if the voxel exist. If not, we retain the point.
     if (use_bitregistry)

@@ -10,6 +10,7 @@
 - Fix: writing COPC files read from COPC files with `*` in the output name produced `.copc.copc.laz` files. The `.copc` suffix is now removed from chunk names. #330
 - Fix: `sampling_voxel()` and `sampling_poisson()` could write outside their voxel registry and crash (segfault or heap corruption) #354
 - Fix: `sampling_poisson()` on large point clouds (more than ~90 million voxels) only enforced the minimum distance between points of the same voxel. Points closer than `distance` but in neighbouring voxels could both be retained.
+- Fix: `sampling_voxel()` on large point clouds (more than ~2 billion voxels) could treat two distinct voxels as the same voxel and remove points that should have been retained.
 
 # lasR 0.22
 

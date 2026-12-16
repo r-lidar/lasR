@@ -138,3 +138,15 @@ test_that("poisson sampling checks neighbour cells on large grids",
   ans = exec(sampling_poisson(2) + summarise(), on = las)
   expect_equal(ans$npoints, 3)
 })
+
+test_that("voxel sampling does not merge distinct voxels on large grids",
+{
+  # length = width = 65536 so length*width = 2^32: with 32-bit keys the last two points, stacked
+  # in Z in two distinct voxels, had the same key and one of them was removed.
+  M = 65533
+  las = data.frame(X = c(0, M, 10, 10), Y = c(0, M, 10, 10), Z = c(0, 0, 0, 1))
+  attr(las, "crs") = ""
+
+  ans = exec(sampling_voxel(1) + summarise(), on = las)
+  expect_equal(ans$npoints, 4)
+})
