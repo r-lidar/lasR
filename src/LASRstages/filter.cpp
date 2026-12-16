@@ -45,7 +45,7 @@ bool LASRfiltergrid::process(PointCloud*& las)
 {
   if (grid_ncells(las->header->min_x, las->header->min_y, las->header->max_x, las->header->max_y, res) > INT_MAX)
   {
-    last_error = "res is too small for the extent: more than 2^31 - 1 cells";
+    last_error = "Too many cells (res too small)";
     return false;
   }
   Grid grid(las->header->min_x, las->header->min_y, las->header->max_x, las->header->max_y, res);

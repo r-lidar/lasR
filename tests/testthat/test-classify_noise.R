@@ -33,22 +33,19 @@ test_that("classify noise with ivf keeps the points on the faces of the bounding
 {
   get_class = function(data) data$Classification
 
-  # The grid spans [0.2, 0.5[ in X and (0.5 - 0.2)/0.1 is 2.9999999999999996: the count was truncated to
-  # 2 voxels, so the isolated first point, in the last column, read the count of the voxel of the second
-  # point, which is a neighbour of the third one, and was not classified.
+  # (0.5 - 0.2)/0.1 was truncated to 2 voxels: the isolated first point read the count of another voxel
   las = data.frame(X = c(0.45, 0.25, 0.25), Y = c(0.05, 0.15, 0.05), Z = 0.05, Classification = 1L)
   ans = exec(classify_with_ivf(0.1, n = 1) + callback(get_class, expose = "c", no_las_update = TRUE), on = las)
   expect_equal(ans, c(18L, 1L, 1L))
 
-  # One point per voxel, no isolated point: the registry was read past its end on the top layer
+  # One point per voxel, no isolated point
   v = c(0.25, 0.35, 0.45)
   las = expand.grid(X = v, Y = v, Z = v)
   las$Classification = 1L
   ans = exec(classify_with_ivf(0.1, n = 1) + callback(get_class, expose = "c", no_las_update = TRUE), on = las)
   expect_true(all(ans == 1L))
 
-  # The last point is in the voxel above the other two, also below 0 where the rounded upper bound of the
-  # grid is -1: no point is isolated
+  # The last point is in the voxel above the other two, also below 0
   for (dx in c(0, 3, -10, 10))
   {
     las = data.frame(X = c(-1.75, -1.25, -1) + dx, Y = 0, Z = 0, Classification = 1L)
@@ -67,7 +64,7 @@ test_that("classify noise with ivf requires a resolution > 0",
 test_that("classify noise with ivf fails with more than INT_MAX voxels on an axis",
 {
   f = system.file("extdata", "Example.las", package="lasR")
-  expect_error(exec(classify_with_ivf(1e-12), on = f), "'ivf'.*res is too small for the extent")
+  expect_error(exec(classify_with_ivf(1e-12), on = f), "Too many voxels")
 })
 
 
