@@ -379,22 +379,17 @@ bool LASRsamplingpixels::random(PointCloud*& las)
   double rymin = las->header->min_y;
   double rxmax = las->header->max_x;
   double rymax = las->header->max_y;
-
-  // A Grid of more than INT_MAX cells cannot be built (its number of cells is an int): the cells of
-  // LargeGrid, the same geometry in 64 bits, go in the hash set instead.
-  LargeGrid lgrid(rxmin, rymin, rxmax, rymax, res);
-  bool large = lgrid.get_ncells() > INT_MAX;
-  if (large && !lgrid.valid())
+  LargeGrid grid(rxmin, rymin, rxmax, rymax, res);
+  if (!grid.valid())
   {
     last_error = "res is too small for the extent: more than 2^31 - 1 columns or rows";
     return false;
   }
-  Grid grid = large ? Grid() : Grid(rxmin, rymin, rxmax, rymax, res);
 
-  size_t npixels = grid.get_ncells();
-  if (!large && npixels < INT_MAX) // Cells numbers are stored has int
+  double npixels = grid.get_ncells();
+  if (npixels < INT_MAX) // Cells numbers are stored has int
   {
-    bitregistry.resize(npixels);
+    bitregistry.resize((size_t)npixels);
     use_bitregistry = true;
   }
 
@@ -410,9 +405,7 @@ bool LASRsamplingpixels::random(PointCloud*& las)
     if (pointfilter.filter(&las->point)) continue;
 
     // Pixel of this point
-    double x = las->point.get_x();
-    double y = las->point.get_y();
-    int64_t key = large ? lgrid.cell_from_xy_clamped(x, y) : grid.cell_from_xy_clamped(x, y);
+    int64_t key = grid.cell_from_xy_clamped(las->point.get_x(), las->point.get_y());
 
     // Do we retain this point ? We look into the registry to know if the pixel exist. If not, we retain the point.
     if (use_bitregistry)
