@@ -2,6 +2,7 @@
 #include "Grid.h"
 #include "openmp.h"
 
+#include <algorithm>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -50,9 +51,9 @@ bool LASRsamplingpoisson::process(PointCloud*& las)
   rymax = ROUNDANY(rymax + 0.5 * res, res);
   rzmax = ROUNDANY(rzmax + 0.5 * res, res);
 
-  size_t length = (rxmax - rxmin) / res;
-  size_t width  = (rymax - rymin) / res;
-  size_t height = (rzmax - rzmin) / res;
+  size_t length = (rxmax - rxmin) / res + 1; // +1: truncation and rounding of negative coordinates may leave the grid one cell short (#354)
+  size_t width  = (rymax - rymin) / res + 1;
+  size_t height = (rzmax - rzmin) / res + 1;
   size_t nvoxels = length*width*height;
 
   if (nvoxels < INT_MAX/sizeof(std::vector<PointXYZ>)) // Cells numbers are stored has int
@@ -86,6 +87,9 @@ bool LASRsamplingpoisson::process(PointCloud*& las)
     int nx = std::floor((px - rxmin) / res);
     int ny = std::floor((py - rymin) / res);
     int nz = std::floor((pz - rzmin) / res);
+    nx = std::clamp(nx, 0, (int)length-1); // Floating point errors may put a point on the edge
+    ny = std::clamp(ny, 0, (int)width-1);  // one cell outside the grid (#354)
+    nz = std::clamp(nz, 0, (int)height-1);
 
     int vkey = nx + ny*length + nz*length*width;
     // Do we retain this point? We will look into the 27 neighbors to find if it is not too close to an already inserted points
@@ -233,9 +237,9 @@ bool LASRsamplingvoxels::process(PointCloud*& las)
   rymax = ROUNDANY(rymax + 0.5 * res, res);
   rzmax = ROUNDANY(rzmax + 0.5 * res, res);
 
-  int length = (rxmax - rxmin)/res;
-  int width  = (rymax - rymin)/res;
-  int height = (rzmax - rzmin)/res;
+  int length = (rxmax - rxmin)/res + 1; // +1: truncation and rounding of negative coordinates may leave the grid one cell short (#354)
+  int width  = (rymax - rymin)/res + 1;
+  int height = (rzmax - rzmin)/res + 1;
 
   size_t nvoxels = (size_t)length*(size_t)width*(size_t)height;
   if (nvoxels < INT_MAX) // Cells numbers are stored has int
@@ -264,6 +268,9 @@ bool LASRsamplingvoxels::process(PointCloud*& las)
     int nx = std::floor((las->point.get_x() - rxmin) / res);
     int ny = std::floor((las->point.get_y() - rymin) / res);
     int nz = std::floor((las->point.get_z() - rzmin) / res);
+    nx = std::clamp(nx, 0, length-1);
+    ny = std::clamp(ny, 0, width-1);
+    nz = std::clamp(nz, 0, height-1);
     int key = nx + ny*length + nz*length*width;
 
     // Do we retain this point ? We look into the registry to know if the voxel exist. If not, we retain the point.

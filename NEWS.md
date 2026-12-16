@@ -8,6 +8,7 @@
 - Fix: `drop_z_between()` retained no points. It now retains the points outside `[x, y]`.
 - Doc: `%between%` is documented as inclusive on the lower bound and exclusive on the upper bound (`[x, y[`), unlike `keep_z_between()` which is inclusive on both bounds. #287
 - Fix: writing COPC files read from COPC files with `*` in the output name produced `.copc.copc.laz` files. The `.copc` suffix is now removed from chunk names. #330
+- Fix: `sampling_voxel()` and `sampling_poisson()` could write outside their voxel registry and crash (segfault or heap corruption) #354
 
 # lasR 0.22
 

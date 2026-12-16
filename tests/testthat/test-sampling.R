@@ -112,3 +112,18 @@ test_that("poisson sampling respect filter",
   expect_equal(ans$summary$npoints_per_return, c(`1` = 4416, `2` = 15828, `3` = 3569, `4` = 451, `5` = 16, `6` = 1))
 })
 
+
+test_that("voxel and poisson sampling do not write outside the grid (#354)",
+{
+  # Negative coordinates with the max on the grid: the top points used to fall one cell outside
+  # the grid and write past the end of the registry (segfault). All points are in distinct voxels.
+  n = 2000
+  las = data.frame(X = c(-n, rep(-1, n)), Y = c(-n, -(1:n)), Z = c(-2, rep(-1, n)))
+  attr(las, "crs") = ""
+
+  ans = exec(sampling_voxel(1) + summarise(), on = las)
+  expect_equal(ans$npoints, n+1)
+
+  ans = exec(sampling_poisson(1) + summarise(), on = las)
+  expect_equal(ans$npoints, n+1)
+})
