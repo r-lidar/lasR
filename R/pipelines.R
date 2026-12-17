@@ -7,6 +7,8 @@
 #' In contrast, the `hag()` function records the HAG in an extrabyte attribute named 'HAG', while preserving
 #' the original Z coordinates (Height Above Sea Level). Points outside the convex hull of the ground
 #' points are not discarded: they are normalized with the nearest ground point (see \link{transform_with}).
+#' If the point cloud already has a 'HAG' attribute with a different definition, `hag()` fails. Use
+#' `remove_attribute("HAG") + hag()` to recompute it.
 
 #' @examples
 #' f <- system.file("extdata", "Topography.las", package="lasR")

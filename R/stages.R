@@ -4,7 +4,9 @@
 #'
 #' Modify the memory layout of the point cloud to add an attributes to a point cloud. Values are
 #' zeroed: the underlying point cloud is edited to support a new extrabyte attribute. This new
-#' attribute can be populated later in another stage
+#' attribute can be populated later in another stage. If the point cloud already has an attribute with
+#' the same name and the same definition (type, scale, offset, description) the existing attribute is
+#' reused. If the definition differs the stage fails: use \code{remove_attribute()} first to overwrite it.
 #'
 #' @param name character. The name of the attribute to add or remove to the file.
 #' @param names character vector. The names of attribute to add or remove to the file.

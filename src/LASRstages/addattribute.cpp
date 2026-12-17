@@ -10,6 +10,15 @@ bool LASRaddattribute::process(PointCloud*& las)
   }
 
   Attribute attr(name, data_type, scale, offset, description);
+
+  const Attribute* existing = las->header->schema.find_attribute(attr.name);
+  if (existing && *existing != attr)
+  {
+    last_error = "The point cloud already has an attribute '" + name + "' with a different definition (type, scale, offset or description). "
+                 "To overwrite it, remove it first e.g. remove_attribute('" + name + "') + <your pipeline>";
+    return false;
+  }
+
   return las->add_attribute(attr);
 }
 

@@ -108,3 +108,13 @@ test_that("Cannot add an attribute with reserved keyword",
   expect_error(exec(pipeline, on = f), "is a reserved word interpreted as 'ScanAngle'")
 })
 
+
+test_that("hag() on a file with a different HAG fails with an informative error (#332)",
+{
+  f = system.file("extdata", "Topography.las", package = "lasR")
+  g = tempfile(fileext = ".las")
+  exec(add_extrabytes("float", "HAG", "Other HAG") + write_las(g), on = f)
+
+  expect_error(exec(hag(), on = g), "remove_attribute\\('HAG'\\)")
+  expect_error(exec(remove_attribute("HAG") + hag(), on = g), NA)
+})
