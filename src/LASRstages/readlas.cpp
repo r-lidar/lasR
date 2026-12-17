@@ -149,16 +149,23 @@ bool LASRlasreader::process(PointCloud*& las)
   progress->set_prefix("read_las");
 
   Point p(&header->schema);
+  uint64_t k = 0;
 
   while (lasio->read_point(&p))
   {
+    if ((++k & 1023) == 0)
+    {
+      progress->update(lasio->p_count());
+      progress->show();
+      #ifdef USING_R
+      progress->check_interrupt(true);
+      #endif
+    }
+
     if (progress->interrupted()) break;
     if (pointfilter.filter(&p)) continue;
     if (p.inside_buffer(xmin, ymin, xmax, ymax, circular)) p.set_buffered();
     if (!las->add_point(p)) return false;
-
-    progress->update(lasio->p_count());
-    progress->show();
   }
 
   progress->done();
