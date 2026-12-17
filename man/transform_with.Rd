@@ -35,6 +35,15 @@ When used with a 4x4 Rotation-Translation Matrix, it multiplies the coordinates 
 the rigid transformation described by the matrix. This stage modifies the point cloud in the pipeline
 but does not produce any output.
 }
+\section{Points without value}{
+
+Points that are not covered by the triangulation (outside the convex hull of the triangulated points)
+get the value of the nearest point of the triangulation. Points that fall on a nodata cell of a raster
+get the value of the nearest valid cell. These points are thus never discarded. However, when the
+triangulation is trimmed with \code{max_edge} (see \link{triangulate}), the points that fall in the holes of
+the triangulation (inside the convex hull) are discarded, because the holes are intentional.
+}
+
 \section{RTM Matriz}{
 
 \strong{Warning:} \code{lasR} uses bounding boxes oriented along the XY axes of each processed chunk to manage

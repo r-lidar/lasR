@@ -6,6 +6,7 @@
 - New: filter operator `%outside%`, e.g. `Z %outside% 1 4` retains the points with `Z < 1` or `Z > 4`.
 - New: `independent_files` processing option, e.g. `exec(pipeline, on = files, with = list(independent_files = TRUE))`. Each file is processed as a separate job using only its own points, even when files overlap (e.g. separate acquisitions of the same area). Available in R execution options, the C++/Python pipeline setter and the JSON processing options. #234
 
+- Fix: `transform_with()`, and thus `hag()` and `normalize()`, discarded the points outside the convex hull of the triangulation (or on nodata with a raster). These points are now given the value of the nearest point of the triangulation (or the nearest valid raster cell). Points in the holes created by `max_edge` are still discarded. #270
 - Fix: `drop_z_between()` retained no points. It now retains the points outside `[x, y]`.
 - Fix: writing COPC files read from COPC files with `*` in the output name produced `.copc.copc.laz` files. The `.copc` suffix is now removed from chunk names. #330
 - Fix: `sampling_voxel()`, `sampling_poisson()`, `sampling_pixel()`, `filter_with_grid()` and `classify_with_ivf()` could write outside their voxel registry and crash (segfault or heap corruption) #354

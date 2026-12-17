@@ -5,7 +5,8 @@
 #' for each point within the corresponding triangles. The `normalize()` function modifies the Z elevation
 #' values, effectively flattening the topography and normalizing the point cloud based on Height Above Ground (HAG).
 #' In contrast, the `hag()` function records the HAG in an extrabyte attribute named 'HAG', while preserving
-#' the original Z coordinates (Height Above Sea Level).
+#' the original Z coordinates (Height Above Sea Level). Points outside the convex hull of the ground
+#' points are not discarded: they are normalized with the nearest ground point (see \link{transform_with}).
 
 #' @examples
 #' f <- system.file("extdata", "Topography.las", package="lasR")
