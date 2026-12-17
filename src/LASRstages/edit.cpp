@@ -30,7 +30,7 @@ bool LASRedit::process(PointCloud*& las)
   while(las->read_point())
   {
     Point* p = &las->point;
-    process(p);
+    if (!process(p)) return false;
   }
 
   return true;
@@ -54,4 +54,5 @@ bool LASRedit::set_parameters(const nlohmann::json& stage)
 void LASRedit::clear(bool last)
 {
   accessor.reset();
+  first = true; // check the schema again on the next chunk/file
 }

@@ -14,6 +14,7 @@
 - Fix: reading a LAS file with an extra attribute of undocumented type (`data_type = 0`) or deprecated type (`data_type > 10`) placed before another extra attribute crashed or read wrong values. Such attributes are now skipped. #320
 - Fix: `sampling_poisson()` on large point clouds (more than ~90 million voxels) only enforced the minimum distance between points of the same voxel. Points closer than `distance` but in neighbouring voxels could both be retained.
 - Fix: `sampling_voxel()` on large point clouds (more than ~2 billion voxels) could treat two distinct voxels as the same voxel and remove points that should have been retained.
+- Fix: #243
 
 - Doc: `%between%` is documented as inclusive on the lower bound and exclusive on the upper bound (`[x, y[`), unlike `keep_z_between()` which is inclusive on both bounds. #287
 

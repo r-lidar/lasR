@@ -19,6 +19,10 @@ test_that("Edit attribute fails", {
   edit = edit_attribute(filter = "Z < 975", attribute = "ABC", value = 2)
   expect_error(exec(edit, on = f), "No attribute 'ABC' found")
 
+  # #243: same error when the point cloud is fully loaded (non-streamable pipeline)
+  pipeline = classify_with_ivf() + edit
+  expect_error(exec(pipeline, on = f), "No attribute 'ABC' found")
+
   expect_error(edit_attribute(filter = "Z < 975", attribute = "Z", value = 2), "Editing point coordinates is not allowed")
 })
 
