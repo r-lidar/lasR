@@ -25,6 +25,7 @@ test_that("vpc writer works",
   ans = exec(pipeline, on = f)
 
   expect_true(file.exists(ans))
+  expect_true(any(grepl("pointcloud/v2.0.0/schema.json", readLines(ans, warn = FALSE), fixed = TRUE))) # #336
 
   ans = sf::st_read(ans, quiet = TRUE)
   expect_s3_class(ans, "sf")
