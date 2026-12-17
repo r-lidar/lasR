@@ -120,7 +120,17 @@ bool Engine::run_streamed()
   while(!last_point)
   {
     i++;
-    prg++;
+
+    // #371: check the user interrupt every 1024 points only. prg++ costs several omp_get_thread_num()
+    // calls (very slow with MinGW) on the main thread for every point.
+    if ((i & 1023) == 0)
+    {
+      prg++;
+      #ifdef USING_R
+      prg.check_interrupt(true);
+      #endif
+    }
+
     if (prg.interrupted())
     {
       last_error = "Execution interrupted. Output files have been created on disk with partial results and were not cleaned.";
