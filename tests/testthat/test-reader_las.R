@@ -137,3 +137,22 @@ test_that("reader does not segfault on a malformed Extra Bytes VLR (#117)",
   # The unbacked extra attribute is read as 0 (as CloudCompare does) rather than crashing.
   expect_true(all(res$TestEB == 0))
 })
+
+test_that("raw bytes and deprecated extra bytes do not shift the following attributes (#320)",
+{
+  # An undocumented (data_type 0) or deprecated (data_type 13) attribute precedes a float Amplitude = 42.5
+  for (fixture in c("extra_byte_deprecated.las", "extra_byte_datatype0.las"))
+  {
+    f = system.file("extdata", fixture, package = "lasR")
+    data = read_las(f)
+
+    expect_equal(nrow(data), 10L)
+    expect_false(any(c("DeprecatedTuple", "RawBytes") %in% names(data)))
+    expect_equal(data$Amplitude, rep(42.5, 10))
+    expect_equal(data$Intensity, 100:109)
+
+    o = tempfile(fileext = ".las")
+    exec(reader_las() + write_las(o), on = f)
+    expect_equal(read_las(o), data)
+  }
+})

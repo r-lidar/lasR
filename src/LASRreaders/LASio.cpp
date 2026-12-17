@@ -285,7 +285,7 @@ void LASio::populate_header(Header* header, bool read_first_point)
     std::string name(lasreader->header.attributes[i].name);
     std::string description(lasreader->header.attributes[i].description);
     int data_type = lasreader->header.attributes[i].data_type;
-    if (data_type > 10) continue; // Don't read deprecated types
+    if (data_type == 0 || data_type > 10) continue; // Don't read raw bytes and deprecated types
     AttributeType type = static_cast<AttributeType>(data_type);
     double scale = lasreader->header.attributes[i].has_scale() ? lasreader->header.attributes[i].scale[0] : 1.0;
     double offset = lasreader->header.attributes[i].has_offset() ? lasreader->header.attributes[i].offset[0] : 0.0;
@@ -621,15 +621,17 @@ void LASaccessors::to_point(const LASpoint& lp, const LASheader& h, Point* p)
   green(p, lp.get_G());
   blue(p, lp.get_B());
   nir(p, lp.get_NIR());
-  for (int i = 0 ; i < h.number_attributes ; i++)
+  // i indexes the header attributes, j the accessors of the attributes actually read (see populate_header) #320
+  for (int i = 0, j = 0 ; i < h.number_attributes ; i++)
   {
-    if (h.attributes[i].data_type > 10) continue; // Don't read deprecated types
+    if (h.attributes[i].data_type == 0 || h.attributes[i].data_type > 10) continue; // Don't read raw bytes and deprecated types
+    AttributeAccessor& accessor = extrabytes[j++];
     // #117: skip extra-byte attributes that the point record does not actually back
     // (malformed Extra Bytes VLR, see populate_header) to avoid a null/OOB dereference.
     if (lp.extra_bytes == nullptr ||
         h.attribute_starts[i] + h.attribute_sizes[i] > lp.extra_bytes_number)
       continue;
-    extrabytes[i](p, lp.get_attribute_as_float(i));
+    accessor(p, lp.get_attribute_as_float(i));
   }
   eof_bit(p, lp.get_edge_of_flight_line());
   scandirection_bit(p, lp.get_scan_direction_flag());

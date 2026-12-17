@@ -11,6 +11,7 @@
 - Fix: writing COPC files read from COPC files with `*` in the output name produced `.copc.copc.laz` files. The `.copc` suffix is now removed from chunk names. #330
 - Fix: `sampling_voxel()`, `sampling_poisson()`, `sampling_pixel()`, `filter_with_grid()` and `classify_with_ivf()` could write outside their voxel registry and crash (segfault or heap corruption) #354
 - Fix: `write_vpc()` declares the STAC pointcloud extension v2.0.0 instead of v1.0.0, so the VPC validates against the declared schema (v1.0.0 required `pc:encoding` and `pc:schemas`, which are not written). #336
+- Fix: reading a LAS file with an extra attribute of undocumented type (`data_type = 0`) or deprecated type (`data_type > 10`) placed before another extra attribute crashed or read wrong values. Such attributes are now skipped. #320
 - Fix: `sampling_poisson()` on large point clouds (more than ~90 million voxels) only enforced the minimum distance between points of the same voxel. Points closer than `distance` but in neighbouring voxels could both be retained.
 - Fix: `sampling_voxel()` on large point clouds (more than ~2 billion voxels) could treat two distinct voxels as the same voxel and remove points that should have been retained.
 
