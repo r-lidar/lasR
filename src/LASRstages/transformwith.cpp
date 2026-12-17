@@ -2,6 +2,7 @@
 #include "transformwith.h"
 #include "triangulate.h"
 #include "NA.h"
+#include "nanoflann/nanoflann.h"
 
 bool LASRtransformwith::set_parameters(const nlohmann::json& stage)
 {
@@ -155,7 +156,7 @@ bool LASRtransformwith::process(PointCloud*& las)
 
       if (data_type == AttributeType::INT32 && attr->scale_factor == 1)
       {
-        attr->scale_factor = las->header->schema.attributes[2].scale_factor;
+        attr->scale_factor = las->header->schema.attributes[AttributeCore::Z].scale_factor;
         //last_error = "the attribute " + attribute + " is of type 'int' but does not have as scale factor";
         //return false;
       }
@@ -186,6 +187,9 @@ bool LASRtransformwith::process(PointCloud*& las)
 
         if (val != raster.get_nodata()) hag[las->current_point] = val;
       }
+
+      // Points on nodata are extrapolated (#270)
+      nearest_neighbour_extrapolation(raster, las, hag);
     }
 
     unsigned int deleted = 0;
@@ -259,6 +263,62 @@ bool LASRtransformwith::process(PointCloud*& las)
   }
 
   return true;
+}
+
+// Points on nodata are given the value of the nearest valid cell (1-NN extrapolation, #270)
+void LASRtransformwith::nearest_neighbour_extrapolation(const Raster& raster, PointCloud* las, std::vector<double>& res) const
+{
+  // Minimal 2D point set for nanoflann (interleaved x,y). kdtree_get_bbox() is variadic because
+  // a local class cannot have a member template; returning false means "compute the bbox yourself"
+  struct XYCloud
+  {
+    std::vector<double> xy;
+    size_t kdtree_get_point_count() const { return xy.size()/2; }
+    double kdtree_get_pt(const size_t idx, int dim) const { return xy[2*idx+dim]; }
+    bool kdtree_get_bbox(...) const { return false; }
+  };
+
+  using KDTreeXY = nanoflann::KDTreeSingleIndexAdaptor<nanoflann::L2_Simple_Adaptor<double, XYCloud>, XYCloud, 2>;
+
+  std::vector<unsigned int> missing;
+  for (unsigned int i = 0 ; i < res.size() ; i++)
+  {
+    if (res[i] == NA_F64 || !std::isfinite(res[i]))
+      missing.push_back(i);
+  }
+
+  if (missing.empty()) return;
+
+  // For numerical stability
+  double xoffset = (las->header->min_x+las->header->max_x)/2;
+  double yoffset = (las->header->min_y+las->header->max_y)/2;
+
+  XYCloud cloud;
+  std::vector<float> values;
+  for (int cell = 0 ; cell < raster.get_ncells() ; cell++)
+  {
+    float val = raster.get_value(cell);
+    if (val == raster.get_nodata() || !std::isfinite(val)) continue;
+    cloud.xy.push_back(raster.x_from_cell(cell) - xoffset);
+    cloud.xy.push_back(raster.y_from_cell(cell) - yoffset);
+    values.push_back(val);
+  }
+
+  if (values.empty()) return;
+
+  KDTreeXY tree(2, cloud, nanoflann::KDTreeSingleIndexAdaptorParams(10));
+
+  Point Q;
+  Q.set_schema(&las->header->schema);
+  for (unsigned int i : missing)
+  {
+    las->get_point(i, &Q);
+    double query[2] = { Q.get_x() - xoffset, Q.get_y() - yoffset };
+    KDTreeXY::IndexType idx;
+    KDTreeXY::DistanceType dist;
+    if (tree.knnSearch(query, 1, &idx, &dist) == 1)
+      res[i] = values[idx];
+  }
 }
 
 bool LASRtransformwith::connect(const std::list<std::unique_ptr<Stage>>& pipeline, const std::string& uid)

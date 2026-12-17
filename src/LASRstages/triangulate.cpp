@@ -10,6 +10,7 @@
 #include "FastGridPartition2D.h"
 
 #include "delaunator/delaunator.hpp"
+#include "nanoflann/nanoflann.h"
 
 LASRtriangulate::LASRtriangulate()
 {
@@ -192,7 +193,107 @@ bool LASRtriangulate::interpolate(std::vector<double>& res, const Raster* raster
 
   progress->done();
 
+  // 2. Points not covered by any triangle are extrapolated (#270)
+  if (raster == nullptr) nearest_neighbour_extrapolation(res);
+
   return true;
+}
+
+// Points not covered by any triangle are given the value of the nearest vertex of the
+// triangulation (1-NN extrapolation, #270). Holes deliberately created by max_edge are
+// preserved: when the triangulation is trimmed, only points outside the convex hull are
+// extrapolated.
+void LASRtriangulate::nearest_neighbour_extrapolation(std::vector<double>& res)
+{
+  // Minimal 2D point set for nanoflann (interleaved x,y). kdtree_get_bbox() is variadic because
+  // a local class cannot have a member template; returning false means "compute the bbox yourself"
+  struct XYCloud
+  {
+    std::vector<double> xy;
+    size_t kdtree_get_point_count() const { return xy.size()/2; }
+    double kdtree_get_pt(const size_t idx, int dim) const { return xy[2*idx+dim]; }
+    bool kdtree_get_bbox(...) const { return false; }
+  };
+
+  using KDTreeXY = nanoflann::KDTreeSingleIndexAdaptor<nanoflann::L2_Simple_Adaptor<double, XYCloud>, XYCloud, 2>;
+
+  //Point-in-polygon test because we don't want to nn 
+  //interpolate points in missing triangle when using max_size
+  auto in_polygon = [](double x, double y, const std::vector<double>& px, const std::vector<double>& py)
+  {
+    bool inside = false;
+    size_t n = px.size();
+    for (size_t i = 0, j = n - 1 ; i < n ; j = i++)
+    {
+      if (((py[i] > y) != (py[j] > y)) && (x < (px[j] - px[i]) * (y - py[i]) / (py[j] - py[i]) + px[i]))
+        inside = !inside;
+    }
+    return inside;
+  };
+
+  AttributeAccessor accessor(use_attribute);
+
+  std::vector<unsigned int> missing;
+  for (unsigned int i = 0 ; i < res.size() ; i++)
+  {
+    if (res[i] == NA_F64 || !std::isfinite(res[i]))
+      missing.push_back(i);
+  }
+
+  if (missing.empty()) return;
+
+  // For numerical stability
+  double xoffset = (las->header->min_x+las->header->max_x)/2;
+  double yoffset = (las->header->min_y+las->header->max_y)/2;
+
+  XYCloud cloud;
+  std::vector<double> values;
+  cloud.xy.reserve(2*index_map.size());
+  values.reserve(index_map.size());
+
+  Point P;
+  P.set_schema(&las->header->schema);
+  for (int id : index_map)
+  {
+    las->get_point(id, &P);
+    cloud.xy.push_back(P.get_x() - xoffset);
+    cloud.xy.push_back(P.get_y() - yoffset);
+    values.push_back(accessor(&P));
+  }
+
+  // Convex hull of the triangulation. Delaunator's hull indexes the same points as index_map
+  std::vector<double> hx, hy;
+  if (trim != 0)
+  {
+    size_t e = d->hull_start;
+    do
+    {
+      hx.push_back(cloud.xy[2*e]);
+      hy.push_back(cloud.xy[2*e+1]);
+      e = d->hull_next[e];
+    } while (e != d->hull_start);
+  }
+
+  KDTreeXY tree(2, cloud, nanoflann::KDTreeSingleIndexAdaptorParams(10));
+
+  #pragma omp parallel for num_threads(ncpu)
+  for (size_t k = 0 ; k < missing.size() ; k++)
+  {
+    unsigned int i = missing[k];
+
+    Point Q;
+    Q.set_schema(&las->header->schema);
+    las->get_point(i, &Q);
+
+    double query[2] = { Q.get_x() - xoffset, Q.get_y() - yoffset };
+
+    if (trim != 0 && in_polygon(query[0], query[1], hx, hy)) continue;
+
+    KDTreeXY::IndexType idx;
+    KDTreeXY::DistanceType dist;
+    if (tree.knnSearch(query, 1, &idx, &dist) == 1)
+      res[i] = values[idx];
+  }
 }
 
 bool LASRtriangulate::contour(std::vector<Edge>& e) const

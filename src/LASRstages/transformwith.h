@@ -19,6 +19,9 @@ public:
   LASRtransformwith* clone() const override { return new LASRtransformwith(*this); };
 
 private:
+  void nearest_neighbour_extrapolation(const Raster& raster, PointCloud* las, std::vector<double>& res) const;
+
+private:
   int op;
   bool bilinear;
   std::string attribute;

@@ -178,3 +178,77 @@ test_that("tw fails with non orthogonal matrix",
   pipeline <- transform_with(m)
   expect_error(exec(pipeline, on = f), "the matrix is not orthogonal")
 })
+
+# Extrapolation outside the triangulation (#270)
+#
+# Ground: a 5 x 5 grid with 10 m spacing on a slope Z = 0.25 + X/10. Points not covered by the
+# triangulation must get the Z of the nearest ground point and must not be discarded.
+
+ground_grid = function()
+{
+  g = expand.grid(X = seq(0, 40, 10), Y = seq(0, 40, 10))
+  g$Z = 0.25 + g$X / 10
+  g$Classification = 2L
+  g
+}
+
+vegetation = function(X, Y, Z) data.frame(X = X, Y = Y, Z = Z, Classification = 1L)
+
+get_data = callback(function(data) data, expose = "xyzcE", no_las_update = TRUE)
+
+test_that("hag() does not discard points outside the hull of the ground points (#270)",
+{
+  f = system.file("extdata", "Topography.las", package="lasR")
+  ans = exec(hag() + summarise(), on = f) |> suppressWarnings()
+  expect_equal(ans$npoints, 73403)
+})
+
+test_that("tw with a triangulation extrapolates with the nearest ground point (#270)",
+{
+  veg = vegetation(X = c(15,  45, -3), Y = c(15, 21, 2), Z = c(10, 10, 5))
+  las = rbind(ground_grid(), veg)
+
+  ans = exec(hag() + get_data, on = las)
+  hag = ans$HAG[ans$Classification == 1]
+
+  expect_equal(nrow(ans), nrow(las))
+  expect_equal(hag[1], 10 - 1.75, tolerance = 1e-3) # inside: interpolated
+  expect_equal(hag[2], 10 - 4.25, tolerance = 1e-3) # outside: nearest ground is (40, 20, 4.25)
+  expect_equal(hag[3],  5 - 0.25, tolerance = 1e-3) # outside: nearest ground is (0, 0, 0.25)
+})
+
+test_that("tw with max_edge keeps the holes but extrapolates outside the hull (#270)",
+{
+  # Remove the ground point (20, 20) to create a hole larger than max_edge
+  ground = ground_grid()
+  ground = ground[!(ground$X == 20 & ground$Y == 20), ]
+  veg = vegetation(X = c(19, 45), Y = c(21, 21), Z = c(10, 10))
+  las = rbind(ground, veg)
+
+  mesh = triangulate(15, filter = keep_ground())
+  norm = transform_with(mesh, store_in_attribute = "HAG")
+  exby = add_extrabytes("double", "HAG", "Height Above Ground")
+  ans = exec(mesh + exby + norm + get_data, on = las)
+  veg = ans[ans$Classification == 1, ]
+
+  expect_equal(nrow(veg), 1)        # the point in the hole is discarded
+  expect_equal(veg$X, 45)           # the point outside the hull is kept...
+  expect_equal(veg$HAG, 10 - 4.25)  # ...with the nearest ground point (40, 20, 4.25)
+})
+
+test_that("tw with a raster extrapolates nodata with the nearest valid cell (#270)",
+{
+  veg = vegetation(X = c(15, 45), Y = c(15, 21), Z = c(10, 10))
+  las = rbind(ground_grid(), veg)
+
+  mesh = triangulate(filter = keep_ground())
+  dtm  = rasterize(1, mesh, ofile = "")
+  norm = transform_with(dtm, store_in_attribute = "HAG", bilinear = FALSE)
+  exby = add_extrabytes("double", "HAG", "Height Above Ground")
+  ans = exec(mesh + dtm + exby + norm + get_data, on = las)
+  hag = ans$HAG[ans$Classification == 1]
+
+  expect_equal(nrow(ans), nrow(las))
+  expect_equal(hag[1], 10 - 1.80, tolerance = 0.01) # inside: cell centred on (15.5, 15.5)
+  expect_equal(hag[2], 10 - 4.20, tolerance = 0.01) # outside: nearest valid cell centred on (39.5, y)
+})

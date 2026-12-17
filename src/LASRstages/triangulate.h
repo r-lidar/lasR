@@ -32,6 +32,9 @@ public:
   LASRtriangulate* clone() const override { return new LASRtriangulate(*this); };
 
 private:
+  void nearest_neighbour_extrapolation(std::vector<double>& res);
+
+private:
   bool keep_large;
   double trim;
   unsigned int npoints;
