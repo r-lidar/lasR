@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <limits>
+#include <numeric>
 
 LASRsummary::LASRsummary()
 {
@@ -66,6 +68,20 @@ bool LASRsummary::set_chunk(Chunk& chunk)
     area += w * h;
   }
 
+  // Each processed chunk owns one row of metrics, even if the pipeline stops before this stage
+  // because a previous stage removed all the points (#249). The row is initialized here with
+  // missing values (count = 0) and replaced in process() if there are points to compute metrics.
+  if (metrics_engine.active())
+  {
+    chunk_ids.push_back(chunk.id);
+    for (int i = 0 ; i < metrics_engine.size() ; i++)
+    {
+      const std::string& name = metrics_engine.get_name(i);
+      bool is_count = name == "count" || (name.size() > 6 && name.compare(name.size() - 6, 6, "_count") == 0);
+      metrics[name].push_back(is_count ? 0.0f : std::numeric_limits<float>::quiet_NaN());
+    }
+  }
+
   return true;
 }
 
@@ -125,11 +141,14 @@ bool LASRsummary::process(PointCloud*& las)
 
   if (metrics_engine.active())
   {
-    for (int i = 0 ; i < metrics_engine.size() ; i++)
+    // Replace the placeholder row created in set_chunk(). An empty chunk keeps missing values.
+    if (!cloud.empty())
     {
-      const std::string& name = metrics_engine.get_name(i);
-      float val = metrics_engine.get_metric(i, cloud);
-      metrics[name].push_back(val);
+      for (int i = 0 ; i < metrics_engine.size() ; i++)
+      {
+        const std::string& name = metrics_engine.get_name(i);
+        metrics[name].back() = metrics_engine.get_metric(i, cloud);
+      }
     }
 
     cloud.clear();
@@ -156,6 +175,7 @@ void LASRsummary::merge(const Stage* other)
 
   if (metrics_engine.active())
   {
+    chunk_ids.insert(chunk_ids.end(), o->chunk_ids.begin(), o->chunk_ids.end());
     for (const auto& pair : o->metrics)
     {
       const std::string& key = pair.first;
@@ -165,14 +185,24 @@ void LASRsummary::merge(const Stage* other)
   }
 }
 
-void LASRsummary::sort(const std::vector<int>& order)
+void LASRsummary::sort(const std::vector<int>&)
 {
+  // The engine's order does not match the rows when a chunk stops before this stage (#249).
+  // Each row knows its chunk id: sort by chunk id.
+  std::vector<size_t> idx(chunk_ids.size());
+  std::iota(idx.begin(), idx.end(), 0);
+  std::stable_sort(idx.begin(), idx.end(), [this](size_t a, size_t b) { return chunk_ids[a] < chunk_ids[b]; });
+
   for (auto& pair : metrics)
   {
-    std::vector<float> ordered(pair.second.size());
-    for (size_t i = 0 ; i < pair.second.size() ; i++) ordered[order[i]] = pair.second[i];
+    std::vector<float> ordered(idx.size());
+    for (size_t i = 0 ; i < idx.size() ; i++) ordered[i] = pair.second[idx[i]];
     pair.second.swap(ordered);
   }
+
+  std::vector<int> ordered_ids(idx.size());
+  for (size_t i = 0 ; i < idx.size() ; i++) ordered_ids[i] = chunk_ids[idx[i]];
+  chunk_ids.swap(ordered_ids);
 }
 
 void LASRsummary::merge_maps(std::map<int, uint64_t>& map1, const std::map<int, uint64_t>& map2)
@@ -356,7 +386,7 @@ SEXP LASRsummary::to_R()
       const std::vector<float>& data = kv.second;
 
       SEXP vec = PROTECT(Rf_allocVector(REALSXP, nrows)); nsexpprotected++;
-      for (int i = 0; i < nrows; ++i) {  REAL(vec)[i] = data[i]; }
+      for (int i = 0; i < nrows; ++i) {  REAL(vec)[i] = std::isnan(data[i]) ? NA_REAL : data[i]; }
 
       SET_STRING_ELT(colnames, colIdx, Rf_mkChar(name.c_str()));
       SET_VECTOR_ELT(df, colIdx, vec);

@@ -2,6 +2,8 @@
 #include "Rversion.h"
 #include "callback.h"
 #include <unordered_set>
+#include <numeric>
+#include <algorithm>
 
 namespace{
   // From data.table https://github.com/Rdatatable/data.table/pull/7451/changes
@@ -77,6 +79,29 @@ bool LASRcallback::set_parameters(const nlohmann::json& stage)
   }
 
   select = parsed;
+
+  return true;
+}
+
+bool LASRcallback::set_chunk(Chunk& chunk)
+{
+  Stage::set_chunk(chunk);
+
+  // Each processed chunk owns one element of 'ans', even if the pipeline stops before this stage
+  // because a previous stage removed all the points (#249). The element is NULL until process()
+  // replaces it.
+  chunk_ids.push_back(chunk.id);
+
+  #pragma omp critical (RAPI)
+  {
+    int n = Rf_length(ans);
+    SEXP new_ans = PROTECT(Rf_lengthgets(ans, n + 1));
+    SET_VECTOR_ELT(new_ans, n, R_NilValue);
+    R_ReleaseObject(ans);
+    ans = new_ans;
+    R_PreserveObject(ans);
+    UNPROTECT(1);
+  }
 
   return true;
 }
@@ -291,14 +316,9 @@ bool LASRcallback::process(PointCloud*& las)
 
     PROTECT(res); nsexpprotected++;
 
-    int i = Rf_length(ans);
-    SEXP new_ans = PROTECT(Rf_lengthgets(ans, i + 1));
-    SET_VECTOR_ELT(new_ans, i, res);
-
-    R_ReleaseObject(ans);
-    ans = new_ans;
-    R_PreserveObject(ans);
-    UNPROTECT(1); // new_ans
+    // Replace the placeholder created in set_chunk() for this chunk
+    SET_VECTOR_ELT(ans, Rf_length(ans) - 1, res);
+    has_output = true;
   }
   // Else it is the original data_frame. We update las with it.
   else if (!error)
@@ -426,28 +446,38 @@ void LASRcallback::merge(const Stage* other)
     for (int i = 0 ; i < nnew ; i++)
       SET_VECTOR_ELT(this->ans, nmain+i, VECTOR_ELT(o->ans, i));
   }
+
+  chunk_ids.insert(chunk_ids.end(), o->chunk_ids.begin(), o->chunk_ids.end());
+  has_output = has_output || o->has_output;
 }
 
 
-void LASRcallback::sort(const std::vector<int>& order)
+void LASRcallback::sort(const std::vector<int>&)
 {
+  // The engine's order does not match the elements of 'ans' when a chunk stops before this
+  // stage (#249). Each element knows its chunk id: sort by chunk id.
   int n = Rf_length(ans);
 
-  if (n <= 1) return;
+  if (n <= 1 || (size_t)n != chunk_ids.size()) return;
 
-  SEXP tmp = PROTECT(Rf_allocVector(VECSXP, n)); nsexpprotected++;
+  std::vector<int> idx(n);
+  std::iota(idx.begin(), idx.end(), 0);
+  std::stable_sort(idx.begin(), idx.end(), [this](int a, int b) { return chunk_ids[a] < chunk_ids[b]; });
 
-  for (size_t i = 0 ; i < order.size() ; ++i)
-    SET_VECTOR_ELT(tmp, order[i], VECTOR_ELT(ans, i));
+  SEXP tmp = PROTECT(Rf_allocVector(VECSXP, n));
+  for (int i = 0 ; i < n ; ++i) SET_VECTOR_ELT(tmp, i, VECTOR_ELT(ans, idx[i]));
+  for (int i = 0 ; i < n ; ++i) SET_VECTOR_ELT(ans, i, VECTOR_ELT(tmp, i));
+  UNPROTECT(1);
 
-  UNPROTECT(1); nsexpprotected--;
-
-  std::swap(tmp, ans);
+  std::vector<int> ordered_ids(n);
+  for (int i = 0 ; i < n ; ++i) ordered_ids[i] = chunk_ids[idx[i]];
+  chunk_ids.swap(ordered_ids);
 }
 
 SEXP LASRcallback::to_R()
 {
-  if (Rf_length(ans) == 0)
+  // A callback that only updates the point cloud returns nothing, as before the placeholders
+  if (Rf_length(ans) == 0 || !has_output)
     return R_NilValue;
 
   if (Rf_length(ans) == 1)

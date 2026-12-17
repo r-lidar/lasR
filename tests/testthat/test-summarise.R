@@ -254,3 +254,23 @@ test_that("summary area of a circle crossing the coverage edge is the area of th
     expect_equal(u$density, expected$n / expected$area)
   }
 })
+
+test_that("summarise returns one row per chunk when a chunk is emptied (#249)",
+{
+  f <- system.file("extdata", "Topography.las", package = "lasR")
+  read <- reader_circles(c(273400, 273600), c(5274500, 5274500), r = 20)
+  pipeline <- read +
+    summarise(metrics = c("z_mean", "count")) +
+    delete_points("X < 273500") +
+    summarise(metrics = c("z_mean", "count"))
+  ans <- exec(pipeline, on = f, progress = FALSE)
+
+  m1 <- ans$summary$metrics
+  m2 <- ans$summary.1$metrics
+  expect_equal(nrow(m1), 2L)
+  expect_equal(nrow(m2), 2L)
+  expect_equal(m1$z_mean[2], m2$z_mean[2])
+  expect_true(is.na(m2$z_mean[1]))
+  expect_equal(m2$count[1], 0)
+  expect_false(anyNA(m1))
+})

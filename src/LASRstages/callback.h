@@ -10,6 +10,7 @@ class LASRcallback : public Stage
 {
 public:
   LASRcallback();
+  bool set_chunk(Chunk& chunk) override;
   bool process(PointCloud*& las) override;
   SEXP to_R() override;
   bool set_parameters(const nlohmann::json&) override;
@@ -29,6 +30,8 @@ private:
   SEXP fun;
   SEXP args;
   SEXP ans;
+  std::vector<int> chunk_ids; // chunk id of each element of 'ans'
+  bool has_output = false;    // at least one chunk returned something else than an updated data.frame
 
   enum attributes{X, Y, Z, I, T, RN, NOR, SDF, EoF, CLASS, SYNT, KEYP, WITH, OVER, UD, SA, PSID, R, G, B, NIR, CHAN, BUFF};
 };

@@ -211,3 +211,16 @@ test_that("callback works with default args",
   expect_equal(ans, 1951.8, tolerance = 0.01)
 })
 
+
+test_that("callback returns one element per chunk when a chunk is emptied (#249)",
+{
+  f <- system.file("extdata", "Topography.las", package = "lasR")
+  read <- reader_circles(c(273400, 273600), c(5274500, 5274500), r = 20)
+  cb <- callback(function(data) mean(data$Z), expose = "z")
+  ans <- exec(read + cb + delete_points("X < 273500") + cb, on = f, progress = FALSE)
+
+  expect_length(ans$callback, 2L)
+  expect_length(ans$callback.1, 2L)
+  expect_null(ans$callback.1[[1]])
+  expect_equal(ans$callback[[2]], ans$callback.1[[2]])
+})
