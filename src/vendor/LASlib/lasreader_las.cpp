@@ -93,7 +93,7 @@ BOOL LASreaderLAS::open(const char* file_name, I32 io_buffer_size, BOOL peek_onl
       {
         if (stat_buf.st_size > 500 * 1024 * 1024)
         {
-          LASMessage(LAS_INFO, "remote file '%s' is %.0f MB. Consider converting to COPC for efficient streaming.\n", file_name, (double)stat_buf.st_size / (1024.0 * 1024.0));
+          LASMessage(LAS_INFO, "remote file '%s' is %.0f MB. Consider converting to COPC for efficient streaming.\n", file_name);
         }
       }
     }
@@ -103,7 +103,11 @@ BOOL LASreaderLAS::open(const char* file_name, I32 io_buffer_size, BOOL peek_onl
     CPLPopErrorHandler();
     if (vsi_file == 0)
     {
-      if (gdal_msg.empty())
+      // lasR #380: GDAL fails silently when cloud credentials are missing
+      bool cloud = strncmp(file_name, "/vsi", 4) == 0 && strncmp(file_name, "/vsicurl/", 9) != 0;
+      if (gdal_msg.empty() && cloud)
+        laserror("cannot open remote file '%s'. The file may not exist or the credentials may be missing", file_name);
+      else if (gdal_msg.empty())
         laserror("cannot open remote file '%s'", file_name);
       else
         laserror("cannot open remote file '%s': %s", file_name, gdal_msg.c_str());
