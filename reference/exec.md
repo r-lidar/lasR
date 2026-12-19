@@ -42,6 +42,16 @@ exec(pipeline, on, with = NULL, ...)
   `with` argument. See
   [set_exec_options](https://r-lidar.github.io/lasR/reference/set_exec_options.md)
 
+## Details
+
+By default, files are treated as spatial tiles: overlapping files and
+neighbours needed for buffering may contribute points to each job. For
+separate acquisitions of the same area, use
+`with = list(independent_files = TRUE)` to process each file using only
+its own points. See
+[`set_exec_options()`](https://r-lidar.github.io/lasR/reference/set_exec_options.md)
+for restrictions and output naming.
+
 ## See also
 
 [multithreading](https://r-lidar.github.io/lasR/reference/multithreading.md)

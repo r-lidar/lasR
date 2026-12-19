@@ -50,6 +50,17 @@ transform_with(stage, operator = "-", store_in_attribute = "", bilinear = TRUE)
 This stage transforms the point cloud in the pipeline. It consequently
 returns nothing.
 
+## Points without value
+
+Points that are not covered by the triangulation (outside the convex
+hull of the triangulated points) get the value of the nearest point of
+the triangulation. Points that fall on a nodata cell of a raster get the
+value of the nearest valid cell. These points are thus never discarded.
+However, when the triangulation is trimmed with `max_edge` (see
+[triangulate](https://r-lidar.github.io/lasR/reference/triangulate.md)),
+the points that fall in the holes of the triangulation (inside the
+convex hull) are discarded, because the holes are intentional.
+
 ## RTM Matriz
 
 **Warning:** `lasR` uses bounding boxes oriented along the XY axes of
@@ -94,7 +105,7 @@ exec(pipeline, on = f)
 #> [4,] 0.0000000  0.0000000    0    1
 #> 
 #> $write_las
-#> [1] "/tmp/RtmpxVjz5y/Topography.las"
+#> [1] "/tmp/RtmpADVWTR/Topography.las"
 #> 
 
 # store a raster value as-is into an extra byte attribute (operator = "=").

@@ -23,7 +23,7 @@ but does not produce any output."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">lasR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.22.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.23.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -111,6 +111,16 @@ interpolation. FALSE to desactivate it.</p></dd>
     <p>This stage transforms the point cloud in the pipeline. It consequently returns nothing.</p>
     </div>
     <div class="section level2">
+    <h2 id="points-without-value">Points without value<a class="anchor" aria-label="anchor" href="#points-without-value"></a></h2>
+
+
+<p>Points that are not covered by the triangulation (outside the convex hull of the triangulated points)
+get the value of the nearest point of the triangulation. Points that fall on a nodata cell of a raster
+get the value of the nearest valid cell. These points are thus never discarded. However, when the
+triangulation is trimmed with <code>max_edge</code> (see <a href="triangulate.html">triangulate</a>), the points that fall in the holes of
+the triangulation (inside the convex hull) are discarded, because the holes are intentional.</p>
+    </div>
+    <div class="section level2">
     <h2 id="rtm-matriz">RTM Matriz<a class="anchor" aria-label="anchor" href="#rtm-matriz"></a></h2>
 
 
@@ -154,7 +164,7 @@ there is no buffer involved.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [4,] 0.0000000  0.0000000    0    1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $write_las</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpxVjz5y/Topography.las"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpADVWTR/Topography.las"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># store a raster value as-is into an extra byte attribute (operator = "=").</span></span></span>

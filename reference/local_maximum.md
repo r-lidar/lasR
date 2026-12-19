@@ -58,7 +58,17 @@ local_maximum_raster(
   character. Full outputs are always stored on disk. If `ofile = ""`
   then the stage will not store the result on disk and will return
   nothing. It will however hold partial output results temporarily in
-  memory. This is useful for stage that are only intermediate stage.
+  memory. This is useful for stage that are only intermediate stage. If
+  `ofile` contains a wildcard `*` (e.g. `"folder/*_dtm.tif"`) one file
+  is written per chunk and `*` is replaced by the name of the chunk. The
+  tags `{CHUNKNAME}` (equivalent to `*`), `{XCENTER}`, `{YCENTER}`,
+  `{XMIN}`, `{XMAX}`, `{YMIN}` and `{YMAX}` can be used the same way
+  (e.g. `"folder/{XCENTER}_{YCENTER}_dtm.tif"`). Coordinates are the
+  bounding box of the chunk (buffer excluded) rounded to the nearest
+  integer. For a raster stage, if `ofile` is a `.vrt` file (e.g.
+  `"folder/dtm.vrt"`) one file is written per chunk, named after the VRT
+  (`"folder/<chunk>_dtm.tif"`), and they are combined into a GDAL
+  virtual raster at the end.
 
 - use_attribute:
 
@@ -158,7 +168,7 @@ ans
 #> 10 POINT Z (481261.8 3812999 1...
 #> 
 #> $write_las
-#> [1] "/tmp/RtmpxVjz5y/MixedConifer.las"
+#> [1] "/tmp/RtmpADVWTR/MixedConifer.las"
 #> 
 
 # Storing in an new attribute without geospatial output
@@ -166,5 +176,5 @@ attr <- add_extrabytes("uchar", "lm", "local maximum flag")
 lmf <- local_maximum(5, ofile = "", store_in_attribute = "lm")
 ans <- exec(attr + lmf + write_las(), on = f)
 ans
-#> [1] "/tmp/RtmpxVjz5y/MixedConifer.las"
+#> [1] "/tmp/RtmpADVWTR/MixedConifer.las"
 ```

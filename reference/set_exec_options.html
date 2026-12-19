@@ -11,7 +11,7 @@ passed to the exec() function in four ways. See details."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">lasR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.22.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.23.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -64,6 +64,7 @@ passed to the <code><a href="exec.html">exec()</a></code> function in four ways.
 <span>  progress <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  buffer <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  chunk <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  independent_files <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -94,6 +95,19 @@ pick the greatest value between the internal suggestion and this value.</p></dd>
 <dd><p>numeric. By default, the collection of files is processed by file (<code>chunk = NULL</code> or <code>chunk = 0</code>).
 It is possible to process in arbitrary-sized chunks. This is useful for e.g., processing collections
 with large files or processing a massive <code>copc</code> file.</p></dd>
+
+
+<dt id="arg-independent-files">independent_files<a class="anchor" aria-label="anchor" href="#arg-independent-files"></a></dt>
+<dd><p>logical. If <code>TRUE</code>, each input file is a separate job and no points from
+other files are read, even when their extents overlap. The default is <code>FALSE</code>: files are treated
+as spatial tiles and may read overlapping files or neighbours. Independent jobs can still use
+<code><a href="multithreading.html">concurrent_files()</a></code> or <code><a href="multithreading.html">nested()</a></code> processing. Automatic buffering is disabled, so algorithms
+may show edge effects at file boundaries. Requires file input, <code>buffer = 0</code>, <code>chunk = 0</code>, and a
+coverage reader (the default); circle and rectangle readers are incompatible. For a <code>LAScatalog</code>,
+set its chunk size and buffer to zero. Directories and virtual point clouds are expanded into
+separate file jobs. Reader filters and depth limits still apply. Use a writer path containing
+<code>*</code>, such as <code>"output/*.laz"</code>, for one output per input file; input basenames must be distinct.
+Summary totals and writers without <code>*</code> retain their usual aggregation across jobs.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

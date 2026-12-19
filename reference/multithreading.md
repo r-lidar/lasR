@@ -6,7 +6,10 @@ the point clouds. `sequential()`, `concurrent_files()`,
 `concurrent_points()`, and `nested()` are functions to assign a
 parallelization strategy (see Details). `has_omp_support()` tells you if
 the `lasR` package was compiled with the support of OpenMP which is
-unlikely to be the case on MacOS.
+unlikely to be the case on MacOS. Without OpenMP, the only parallelized
+part is the decoding of LAZ files (which does not rely on OpenMP):
+`concurrent_points()` is supported, while `concurrent_files()` and
+`nested()` fall back on `concurrent_points()`.
 
 ## Usage
 

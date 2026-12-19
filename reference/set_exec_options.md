@@ -15,6 +15,7 @@ set_exec_options(
   progress = NULL,
   buffer = NULL,
   chunk = NULL,
+  independent_files = NULL,
   ...
 )
 
@@ -54,6 +55,25 @@ unset_exec_option()
   (`chunk = NULL` or `chunk = 0`). It is possible to process in
   arbitrary-sized chunks. This is useful for e.g., processing
   collections with large files or processing a massive `copc` file.
+
+- independent_files:
+
+  logical. If `TRUE`, each input file is a separate job and no points
+  from other files are read, even when their extents overlap. The
+  default is `FALSE`: files are treated as spatial tiles and may read
+  overlapping files or neighbours. Independent jobs can still use
+  [`concurrent_files()`](https://r-lidar.github.io/lasR/reference/multithreading.md)
+  or
+  [`nested()`](https://r-lidar.github.io/lasR/reference/multithreading.md)
+  processing. Automatic buffering is disabled, so algorithms may show
+  edge effects at file boundaries. Requires file input, `buffer = 0`,
+  `chunk = 0`, and a coverage reader (the default); circle and rectangle
+  readers are incompatible. For a `LAScatalog`, set its chunk size and
+  buffer to zero. Directories and virtual point clouds are expanded into
+  separate file jobs. Reader filters and depth limits still apply. Use a
+  writer path containing `*`, such as `"output/*.laz"`, for one output
+  per input file; input basenames must be distinct. Summary totals and
+  writers without `*` retain their usual aggregation across jobs.
 
 - ...:
 

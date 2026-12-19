@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">lasR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.22.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.23.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,6 +46,26 @@
       <small>Source: <a href="https://github.com/r-lidar/lasR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.23" id="lasr-023">lasR 0.23<a class="anchor" aria-label="anchor" href="#lasr-023"></a></h2>
+<ul><li><p>New: output file names of all stages accept tags, replaced for each chunk: <code>{CHUNKNAME}</code> (equivalent to <code>*</code>), <code>{XCENTER}</code>, <code>{YCENTER}</code>, <code>{XMIN}</code>, <code>{XMAX}</code>, <code>{YMIN}</code>, <code>{YMAX}</code>, e.g. <code>write_las("folder/{XCENTER}_{YCENTER}.las")</code> or <code>rasterize(1, "max", ofile = "folder/{XMIN}_{YMIN}_chm.tif")</code>. <a href="https://github.com/r-lidar/lasR/issues/97" class="external-link">#97</a></p></li>
+<li><p>New: <code><a href="../reference/write_cog.html">write_cog()</a></code> copies a raster produced by another stage into a Cloud Optimized GeoTIFF once all chunks are processed. <a href="https://github.com/r-lidar/lasR/issues/372" class="external-link">#372</a></p></li>
+<li><p>New: raster stages accept a <code>.vrt</code> output file, e.g. <code>rasterize(1, "min", ofile = "folder/dtm.vrt")</code>. One file is written per chunk (<code>folder/&lt;chunk&gt;_dtm.tif</code>) and they are combined into a GDAL virtual raster at the end. <code><a href="../reference/write_cog.html">write_cog()</a></code> accepts sources written in one file per chunk, with a <code>*</code> or a <code>.vrt</code>.</p></li>
+<li><p>New: filter operator <code>%outside%</code>, e.g. <code>Z %outside% 1 4</code> retains the points with <code>Z &lt; 1</code> or <code>Z &gt; 4</code>.</p></li>
+<li><p>New: <code>independent_files</code> processing option, e.g. <code>exec(pipeline, on = files, with = list(independent_files = TRUE))</code>. Each file is processed as a separate job using only its own points, even when files overlap (e.g. separate acquisitions of the same area). Available in R execution options, the C++/Python pipeline setter and the JSON processing options. <a href="https://github.com/r-lidar/lasR/issues/234" class="external-link">#234</a></p></li>
+<li><p>Fix: <code><a href="../reference/transform_with.html">transform_with()</a></code>, and thus <code><a href="../reference/hag.html">hag()</a></code> and <code><a href="../reference/hag.html">normalize()</a></code>, discarded the points outside the convex hull of the triangulation (or on nodata with a raster). These points are now given the value of the nearest point of the triangulation (or the nearest valid raster cell). Points in the holes created by <code>max_edge</code> are still discarded. <a href="https://github.com/r-lidar/lasR/issues/270" class="external-link">#270</a></p></li>
+<li><p>Fix: <code><a href="../reference/filters.html">drop_z_between()</a></code> retained no points. It now retains the points outside <code>[x, y]</code>.</p></li>
+<li><p>Fix: writing COPC files read from COPC files with <code>*</code> in the output name produced <code>.copc.copc.laz</code> files. The <code>.copc</code> suffix is now removed from chunk names. <a href="https://github.com/r-lidar/lasR/issues/330" class="external-link">#330</a></p></li>
+<li><p>Fix: <code><a href="../reference/sampling.html">sampling_voxel()</a></code>, <code><a href="../reference/sampling.html">sampling_poisson()</a></code>, <code><a href="../reference/sampling.html">sampling_pixel()</a></code>, <code><a href="../reference/filter_with_grid.html">filter_with_grid()</a></code> and <code><a href="../reference/classify_with_ivf.html">classify_with_ivf()</a></code> could write outside their voxel registry and crash (segfault or heap corruption) <a href="https://github.com/r-lidar/lasR/issues/354" class="external-link">#354</a></p></li>
+<li><p>Fix: <code><a href="../reference/write_vpc.html">write_vpc()</a></code> declares the STAC pointcloud extension v2.0.0 instead of v1.0.0, so the VPC validates against the declared schema (v1.0.0 required <code>pc:encoding</code> and <code>pc:schemas</code>, which are not written). <a href="https://github.com/r-lidar/lasR/issues/336" class="external-link">#336</a></p></li>
+<li><p>Fix: reading a LAS file with an extra attribute of undocumented type (<code>data_type = 0</code>) or deprecated type (<code>data_type &gt; 10</code>) placed before another extra attribute crashed or read wrong values. Such attributes are now skipped. <a href="https://github.com/r-lidar/lasR/issues/320" class="external-link">#320</a></p></li>
+<li><p>Fix: <code><a href="../reference/sampling.html">sampling_poisson()</a></code> on large point clouds (more than ~90 million voxels) only enforced the minimum distance between points of the same voxel. Points closer than <code>distance</code> but in neighbouring voxels could both be retained.</p></li>
+<li><p>Fix: <code><a href="../reference/sampling.html">sampling_voxel()</a></code> on large point clouds (more than ~2 billion voxels) could treat two distinct voxels as the same voxel and remove points that should have been retained.</p></li>
+<li><p>Fix: <a href="https://github.com/r-lidar/lasR/issues/243" class="external-link">#243</a></p></li>
+<li><p>Fix: <code><a href="../reference/reader.html">reader_circles()</a></code> with a circle larger than the point cloud coverage returned a disc the size of the coverage instead of the entire coverage. <a href="https://github.com/r-lidar/lasR/issues/147" class="external-link">#147</a></p></li>
+<li><p>Fix: progress bar when a pipeline is streamed <a href="https://github.com/r-lidar/lasR/issues/168" class="external-link">#168</a></p></li>
+<li><p>Doc: <code>%between%</code> is documented as inclusive on the lower bound and exclusive on the upper bound (<code>[x, y[</code>), unlike <code><a href="../reference/filters.html">keep_z_between()</a></code> which is inclusive on both bounds. <a href="https://github.com/r-lidar/lasR/issues/287" class="external-link">#287</a></p></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.22" id="lasr-022">lasR 0.22<a class="anchor" aria-label="anchor" href="#lasr-022"></a></h2>
 <ul><li>New: <code><a href="../reference/summarise.html">summarise()</a></code> reports area, point density and pulse density.</li>

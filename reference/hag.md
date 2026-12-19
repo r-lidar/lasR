@@ -11,7 +11,12 @@ the Z elevation values, effectively flattening the topography and
 normalizing the point cloud based on Height Above Ground (HAG). In
 contrast, the `hag()` function records the HAG in an extrabyte attribute
 named 'HAG', while preserving the original Z coordinates (Height Above
-Sea Level).
+Sea Level). Points outside the convex hull of the ground points are not
+discarded: they are normalized with the nearest ground point (see
+[transform_with](https://r-lidar.github.io/lasR/reference/transform_with.md)).
+If the point cloud already has a 'HAG' attribute with a different
+definition, `hag()` fails. Use `remove_attribute("HAG") + hag()` to
+recompute it.
 
 ## Usage
 
@@ -32,5 +37,5 @@ hag()
 f <- system.file("extdata", "Topography.las", package="lasR")
 pipeline <- reader() + normalize() + write_las()
 exec(pipeline, on = f)
-#> [1] "/tmp/RtmpxVjz5y/Topography.las"
+#> [1] "/tmp/RtmpADVWTR/Topography.las"
 ```

@@ -32,7 +32,17 @@ focal(raster, size, fun = "mean", ofile = temptif())
   character. Full outputs are always stored on disk. If `ofile = ""`
   then the stage will not store the result on disk and will return
   nothing. It will however hold partial output results temporarily in
-  memory. This is useful for stage that are only intermediate stage.
+  memory. This is useful for stage that are only intermediate stage. If
+  `ofile` contains a wildcard `*` (e.g. `"folder/*_dtm.tif"`) one file
+  is written per chunk and `*` is replaced by the name of the chunk. The
+  tags `{CHUNKNAME}` (equivalent to `*`), `{XCENTER}`, `{YCENTER}`,
+  `{XMIN}`, `{XMAX}`, `{YMIN}` and `{YMAX}` can be used the same way
+  (e.g. `"folder/{XCENTER}_{YCENTER}_dtm.tif"`). Coordinates are the
+  bounding box of the chunk (buffer excluded) rounded to the nearest
+  integer. For a raster stage, if `ofile` is a `.vrt` file (e.g.
+  `"folder/dtm.vrt"`) one file is written per chunk, named after the VRT
+  (`"folder/<chunk>_dtm.tif"`), and they are combined into a GDAL
+  virtual raster at the end.
 
 ## Value
 
@@ -49,7 +59,7 @@ chm2 = lasR:::focal(chm, 8, fun = "mean")
 chm3 = lasR:::focal(chm, 8, fun = "max")
 pipeline <- reader() + chm + chm2 + chm2
 ans = exec(pipeline, on = f)
-#> Warning: GDAL Error 1: TIFFResetField:/tmp/RtmpxVjz5y/file21fd35be0c03.tif: Can not read TIFF directory entry.
+#> Warning: GDAL Error 1: TIFFResetField:/tmp/RtmpADVWTR/file21f8451462e6.tif: Can not read TIFF directory entry.
 
 terra::plot(ans[[1]])
 

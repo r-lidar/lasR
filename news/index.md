@@ -1,5 +1,108 @@
 # Changelog
 
+## lasR 0.23
+
+- New: output file names of all stages accept tags, replaced for each
+  chunk: `{CHUNKNAME}` (equivalent to `*`), `{XCENTER}`, `{YCENTER}`,
+  `{XMIN}`, `{XMAX}`, `{YMIN}`, `{YMAX}`,
+  e.g. `write_las("folder/{XCENTER}_{YCENTER}.las")` or
+  `rasterize(1, "max", ofile = "folder/{XMIN}_{YMIN}_chm.tif")`.
+  [\#97](https://github.com/r-lidar/lasR/issues/97)
+
+- New:
+  [`write_cog()`](https://r-lidar.github.io/lasR/reference/write_cog.md)
+  copies a raster produced by another stage into a Cloud Optimized
+  GeoTIFF once all chunks are processed.
+  [\#372](https://github.com/r-lidar/lasR/issues/372)
+
+- New: raster stages accept a `.vrt` output file,
+  e.g. `rasterize(1, "min", ofile = "folder/dtm.vrt")`. One file is
+  written per chunk (`folder/<chunk>_dtm.tif`) and they are combined
+  into a GDAL virtual raster at the end.
+  [`write_cog()`](https://r-lidar.github.io/lasR/reference/write_cog.md)
+  accepts sources written in one file per chunk, with a `*` or a `.vrt`.
+
+- New: filter operator `%outside%`, e.g. `Z %outside% 1 4` retains the
+  points with `Z < 1` or `Z > 4`.
+
+- New: `independent_files` processing option,
+  e.g. `exec(pipeline, on = files, with = list(independent_files = TRUE))`.
+  Each file is processed as a separate job using only its own points,
+  even when files overlap (e.g. separate acquisitions of the same area).
+  Available in R execution options, the C++/Python pipeline setter and
+  the JSON processing options.
+  [\#234](https://github.com/r-lidar/lasR/issues/234)
+
+- Fix:
+  [`transform_with()`](https://r-lidar.github.io/lasR/reference/transform_with.md),
+  and thus [`hag()`](https://r-lidar.github.io/lasR/reference/hag.md)
+  and [`normalize()`](https://r-lidar.github.io/lasR/reference/hag.md),
+  discarded the points outside the convex hull of the triangulation (or
+  on nodata with a raster). These points are now given the value of the
+  nearest point of the triangulation (or the nearest valid raster cell).
+  Points in the holes created by `max_edge` are still discarded.
+  [\#270](https://github.com/r-lidar/lasR/issues/270)
+
+- Fix:
+  [`drop_z_between()`](https://r-lidar.github.io/lasR/reference/filters.md)
+  retained no points. It now retains the points outside `[x, y]`.
+
+- Fix: writing COPC files read from COPC files with `*` in the output
+  name produced `.copc.copc.laz` files. The `.copc` suffix is now
+  removed from chunk names.
+  [\#330](https://github.com/r-lidar/lasR/issues/330)
+
+- Fix:
+  [`sampling_voxel()`](https://r-lidar.github.io/lasR/reference/sampling.md),
+  [`sampling_poisson()`](https://r-lidar.github.io/lasR/reference/sampling.md),
+  [`sampling_pixel()`](https://r-lidar.github.io/lasR/reference/sampling.md),
+  [`filter_with_grid()`](https://r-lidar.github.io/lasR/reference/filter_with_grid.md)
+  and
+  [`classify_with_ivf()`](https://r-lidar.github.io/lasR/reference/classify_with_ivf.md)
+  could write outside their voxel registry and crash (segfault or heap
+  corruption) [\#354](https://github.com/r-lidar/lasR/issues/354)
+
+- Fix:
+  [`write_vpc()`](https://r-lidar.github.io/lasR/reference/write_vpc.md)
+  declares the STAC pointcloud extension v2.0.0 instead of v1.0.0, so
+  the VPC validates against the declared schema (v1.0.0 required
+  `pc:encoding` and `pc:schemas`, which are not written).
+  [\#336](https://github.com/r-lidar/lasR/issues/336)
+
+- Fix: reading a LAS file with an extra attribute of undocumented type
+  (`data_type = 0`) or deprecated type (`data_type > 10`) placed before
+  another extra attribute crashed or read wrong values. Such attributes
+  are now skipped. [\#320](https://github.com/r-lidar/lasR/issues/320)
+
+- Fix:
+  [`sampling_poisson()`](https://r-lidar.github.io/lasR/reference/sampling.md)
+  on large point clouds (more than ~90 million voxels) only enforced the
+  minimum distance between points of the same voxel. Points closer than
+  `distance` but in neighbouring voxels could both be retained.
+
+- Fix:
+  [`sampling_voxel()`](https://r-lidar.github.io/lasR/reference/sampling.md)
+  on large point clouds (more than ~2 billion voxels) could treat two
+  distinct voxels as the same voxel and remove points that should have
+  been retained.
+
+- Fix: [\#243](https://github.com/r-lidar/lasR/issues/243)
+
+- Fix:
+  [`reader_circles()`](https://r-lidar.github.io/lasR/reference/reader.md)
+  with a circle larger than the point cloud coverage returned a disc the
+  size of the coverage instead of the entire coverage.
+  [\#147](https://github.com/r-lidar/lasR/issues/147)
+
+- Fix: progress bar when a pipeline is streamed
+  [\#168](https://github.com/r-lidar/lasR/issues/168)
+
+- Doc: `%between%` is documented as inclusive on the lower bound and
+  exclusive on the upper bound (`[x, y[`), unlike
+  [`keep_z_between()`](https://r-lidar.github.io/lasR/reference/filters.md)
+  which is inclusive on both bounds.
+  [\#287](https://github.com/r-lidar/lasR/issues/287)
+
 ## lasR 0.22
 
 - New:

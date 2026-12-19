@@ -4,12 +4,18 @@ triangulating the ground points and then using transform_with to linearly interp
 for each point within the corresponding triangles. The normalize() function modifies the Z elevation
 values, effectively flattening the topography and normalizing the point cloud based on Height Above Ground (HAG).
 In contrast, the hag() function records the HAG in an extrabyte attribute named 'HAG', while preserving
-the original Z coordinates (Height Above Sea Level)."><meta property="og:description" content="Normalize the point cloud using triangulate and transform_with. This process involves
+the original Z coordinates (Height Above Sea Level). Points outside the convex hull of the ground
+points are not discarded: they are normalized with the nearest ground point (see transform_with).
+If the point cloud already has a 'HAG' attribute with a different definition, hag() fails. Use
+remove_attribute(&quot;HAG&quot;) + hag() to recompute it."><meta property="og:description" content="Normalize the point cloud using triangulate and transform_with. This process involves
 triangulating the ground points and then using transform_with to linearly interpolate the elevation
 for each point within the corresponding triangles. The normalize() function modifies the Z elevation
 values, effectively flattening the topography and normalizing the point cloud based on Height Above Ground (HAG).
 In contrast, the hag() function records the HAG in an extrabyte attribute named 'HAG', while preserving
-the original Z coordinates (Height Above Sea Level)."></head><body>
+the original Z coordinates (Height Above Sea Level). Points outside the convex hull of the ground
+points are not discarded: they are normalized with the nearest ground point (see transform_with).
+If the point cloud already has a 'HAG' attribute with a different definition, hag() fails. Use
+remove_attribute(&quot;HAG&quot;) + hag() to recompute it."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -17,7 +23,7 @@ the original Z coordinates (Height Above Sea Level)."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">lasR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.22.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.23.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,7 +69,10 @@ triangulating the ground points and then using <code>transform_with</code> to li
 for each point within the corresponding triangles. The <code>normalize()</code> function modifies the Z elevation
 values, effectively flattening the topography and normalizing the point cloud based on Height Above Ground (HAG).
 In contrast, the <code>hag()</code> function records the HAG in an extrabyte attribute named 'HAG', while preserving
-the original Z coordinates (Height Above Sea Level).</p>
+the original Z coordinates (Height Above Sea Level). Points outside the convex hull of the ground
+points are not discarded: they are normalized with the nearest ground point (see <a href="transform_with.html">transform_with</a>).
+If the point cloud already has a 'HAG' attribute with a different definition, <code>hag()</code> fails. Use
+<code>remove_attribute("HAG") + hag()</code> to recompute it.</p>
     </div>
 
     <div class="section level2">
@@ -84,7 +93,7 @@ the original Z coordinates (Height Above Sea Level).</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"Topography.las"</span>, package<span class="op">=</span><span class="st">"lasR"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">pipeline</span> <span class="op">&lt;-</span> <span class="fu"><a href="reader.html">reader</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fu">normalize</span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="write.html">write_las</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="exec.html">exec</a></span><span class="op">(</span><span class="va">pipeline</span>, on <span class="op">=</span> <span class="va">f</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpxVjz5y/Topography.las"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpADVWTR/Topography.las"</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

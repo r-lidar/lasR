@@ -3,11 +3,17 @@
 the strategy used to process the point clouds. sequential(), concurrent_files(),
 concurrent_points(), and nested() are functions to assign a parallelization strategy (see Details).
 has_omp_support() tells you if the lasR package was compiled with the support of OpenMP which
-is unlikely to be the case on MacOS."><meta property="og:description" content="lasR uses OpenMP to paralellize the internal C++ code. set_parallel_strategy() globally changes
+is unlikely to be the case on MacOS.
+Without OpenMP, the only parallelized part is the decoding of LAZ files (which does not rely on
+OpenMP): concurrent_points() is supported, while concurrent_files() and nested() fall back
+on concurrent_points()."><meta property="og:description" content="lasR uses OpenMP to paralellize the internal C++ code. set_parallel_strategy() globally changes
 the strategy used to process the point clouds. sequential(), concurrent_files(),
 concurrent_points(), and nested() are functions to assign a parallelization strategy (see Details).
 has_omp_support() tells you if the lasR package was compiled with the support of OpenMP which
-is unlikely to be the case on MacOS."></head><body>
+is unlikely to be the case on MacOS.
+Without OpenMP, the only parallelized part is the decoding of LAZ files (which does not rely on
+OpenMP): concurrent_points() is supported, while concurrent_files() and nested() fall back
+on concurrent_points()."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -15,7 +21,7 @@ is unlikely to be the case on MacOS."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">lasR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.22.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.23.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -60,7 +66,10 @@ is unlikely to be the case on MacOS."></head><body>
 the strategy used to process the point clouds. <code>sequential()</code>, <code>concurrent_files()</code>,
 <code>concurrent_points()</code>, and <code>nested()</code> are functions to assign a parallelization strategy (see Details).
 <code>has_omp_support()</code> tells you if the <code>lasR</code> package was compiled with the support of OpenMP which
-is unlikely to be the case on MacOS.</p>
+is unlikely to be the case on MacOS.
+Without OpenMP, the only parallelized part is the decoding of LAZ files (which does not rely on
+OpenMP): <code>concurrent_points()</code> is supported, while <code>concurrent_files()</code> and <code>nested()</code> fall back
+on <code>concurrent_points()</code>.</p>
     </div>
 
     <div class="section level2">

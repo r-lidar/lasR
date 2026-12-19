@@ -11,7 +11,7 @@ corresponding to the original collection of files."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">lasR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.22.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.23.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -86,7 +86,10 @@ corresponding to the original collection of files.</p>
 <dd><p>character. Output file names. The string must contain a wildcard * so the wildcard can
 be replaced by the name of the original tile and preserve the tiling pattern. If the wildcard
 is omitted, everything will be written into a single file. This may be the desired behavior in some
-circumstances, e.g., to merge some files.</p></dd>
+circumstances, e.g., to merge some files. The file name can also contain tags replaced for each
+chunk: <code>{CHUNKNAME}</code> (equivalent to *), <code>{XCENTER}</code>, <code>{YCENTER}</code>,
+<code>{XMIN}</code>, <code>{XMAX}</code>, <code>{YMIN}</code> and <code>{YMAX}</code>. Coordinates are the bounding box of the chunk (buffer
+excluded) rounded to the nearest integer, e.g., <code>"folder/{XCENTER}_{YCENTER}.las"</code>.</p></dd>
 
 
 <dt id="arg-filter">filter<a class="anchor" aria-label="anchor" href="#arg-filter"></a></dt>
@@ -142,7 +145,7 @@ either yet.</p>
 <span class="r-in"><span><span class="va">normalize</span> <span class="op">&lt;-</span> <span class="va">tri</span> <span class="op">+</span> <span class="fu"><a href="transform_with.html">transform_with</a></span><span class="op">(</span><span class="va">tri</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">pipeline</span> <span class="op">&lt;-</span> <span class="va">read</span> <span class="op">+</span> <span class="va">normalize</span> <span class="op">+</span> <span class="fu">write_las</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"/*_norm.las"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="exec.html">exec</a></span><span class="op">(</span><span class="va">pipeline</span>, on <span class="op">=</span> <span class="va">f</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpxVjz5y/Topography_norm.las"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpADVWTR/Topography_norm.las"</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

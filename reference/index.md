@@ -148,6 +148,8 @@
   [`write_copc()`](https://r-lidar.github.io/lasR/reference/write.md)
   [`write_pcd()`](https://r-lidar.github.io/lasR/reference/write.md) :
   Write point clouds
+- [`write_cog()`](https://r-lidar.github.io/lasR/reference/write_cog.md)
+  : Write a Cloud Optimized GeoTIFF
 - [`write_lax()`](https://r-lidar.github.io/lasR/reference/write_lax.md)
   : Write spatial indexing .lax files
 - [`write_vpc()`](https://r-lidar.github.io/lasR/reference/write_vpc.md)

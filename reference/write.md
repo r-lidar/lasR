@@ -35,7 +35,12 @@ write_pcd(ofile = paste0(tempdir(), "/*.pcd"), binary = TRUE)
   the wildcard can be replaced by the name of the original tile and
   preserve the tiling pattern. If the wildcard is omitted, everything
   will be written into a single file. This may be the desired behavior
-  in some circumstances, e.g., to merge some files.
+  in some circumstances, e.g., to merge some files. The file name can
+  also contain tags replaced for each chunk: `{CHUNKNAME}` (equivalent
+  to \*), `{XCENTER}`, `{YCENTER}`, `{XMIN}`, `{XMAX}`, `{YMIN}` and
+  `{YMAX}`. Coordinates are the bounding box of the chunk (buffer
+  excluded) rounded to the nearest integer, e.g.,
+  `"folder/{XCENTER}_{YCENTER}.las"`.
 
 - filter:
 
@@ -100,5 +105,5 @@ tri  <- triangulate(filter = keep_ground())
 normalize <- tri + transform_with(tri)
 pipeline <- read + normalize + write_las(paste0(tempdir(), "/*_norm.las"))
 exec(pipeline, on = f)
-#> [1] "/tmp/RtmpxVjz5y/Topography_norm.las"
+#> [1] "/tmp/RtmpADVWTR/Topography_norm.las"
 ```

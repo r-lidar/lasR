@@ -11,7 +11,7 @@ multiple cores, refer to the multithreading page."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">lasR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.22.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.23.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -88,6 +88,13 @@ for more details on the available options.</p></dd>
 See <a href="set_exec_options.html">set_exec_options</a></p></dd>
 
 </dl></div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>By default, files are treated as spatial tiles: overlapping files and neighbours needed for
+buffering may contribute points to each job. For separate acquisitions of the same area, use
+<code>with = list(independent_files = TRUE)</code> to process each file using only its own points.
+See <code><a href="set_exec_options.html">set_exec_options()</a></code> for restrictions and output naming.</p>
+    </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><a href="multithreading.html">multithreading</a> <a href="set_exec_options.html">set_exec_options</a></p></div>
