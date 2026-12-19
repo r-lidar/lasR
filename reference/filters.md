@@ -100,14 +100,14 @@ f <- system.file("extdata", "Topography.las", package="lasR")
 gnd = keep_class(c(2,9))
 reader(gnd)
 #> -----------
-#> reader (uid:b735f109ae20)
+#> reader (uid:6704ed5a1296)
 #>   filter : [Classification %in% 2 9] 
 #>   output :  
 #> -----------
 #> 
 triangulate(filter = keep_ground())
 #> -----------
-#> triangulate (uid:022c50dd0287)
+#> triangulate (uid:3e478b879ff0)
 #>   use_attribute : Z 
 #>   max_edge : 0.00 
 #>   filter : [Classification == 2] 
@@ -116,12 +116,12 @@ triangulate(filter = keep_ground())
 #> 
 rasterize(1, "max", filter = "Z > 5")
 #> -----------
-#> rasterize (uid:a221834c1f19)
+#> rasterize (uid:2f726b4038ed)
 #>   method : [max] 
 #>   window : 1.00 
 #>   res : 1.00 
 #>   filter : [Z > 5] 
-#>   output : /tmp/Rtmp0gk9hw/file21869f23f2.tif 
+#>   output : /tmp/RtmpuZ8R8g/file21f56a34e0a4.tif 
 #> -----------
 #> 
 ```

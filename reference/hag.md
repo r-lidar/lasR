@@ -37,5 +37,5 @@ hag()
 f <- system.file("extdata", "Topography.las", package="lasR")
 pipeline <- reader() + normalize() + write_las()
 exec(pipeline, on = f)
-#> [1] "/tmp/Rtmp0gk9hw/Topography.las"
+#> [1] "/tmp/RtmpuZ8R8g/Topography.las"
 ```
