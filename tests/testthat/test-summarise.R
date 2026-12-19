@@ -214,44 +214,29 @@ test_that("summary area ignores circles north or south of the coverage but withi
   }
 })
 
-test_that("summary area of a circle crossing the coverage edge is the area of the selected region",
+test_that("summary area of a circle crossing the coverage edge is the disc area",
 {
   f = system.file("extdata", "Topography.las", package="lasR")
   las = read_las(f)
   ext = c(min(las$X), min(las$Y), max(las$X), max(las$Y))
   r = 11.28
 
-  # A circular query crossing the edge of the coverage is clipped to the
-  # coverage. The points selected are those of the clipped extent that lie
-  # within the disc of radius half its width centred on it. Compute that region,
-  # its area (numerical integration) and its point count independently.
-  selected_region = function(xc, yc)
-  {
-    bx = c(max(xc - r, ext[1]), min(xc + r, ext[3]))
-    by = c(max(yc - r, ext[2]), min(yc + r, ext[4]))
-    rr = diff(bx) / 2
-    cx = mean(bx)
-    cy = mean(by)
-    a = min(diff(by) / 2, rr)
-    area = stats::integrate(function(y) 2 * sqrt(pmax(rr^2 - y^2, 0)), -a, a, rel.tol = 1e-12)$value
-    keep = las$X >= bx[1] & las$X <= bx[2] & las$Y >= by[1] & las$Y <= by[2] & (las$X - cx)^2 + (las$Y - cy)^2 <= rr^2
-    list(area = area, n = sum(keep), full = pi * r^2)
-  }
+  # A circular query crossing the edge of the coverage selects the points of the
+  # disc: the disc is not moved nor shrunk by the coverage (#147). The area is the
+  # area of the disc even if it is only partially covered.
 
-  # North and south edges (clipped in y), inside and outside the edge, and the
-  # east edge (clipped in x)
+  # North and south edges, inside and outside the edge, and the east edge
   xc = c(273500, 273500, 273500, 273500, ext[3] - 3)
   yc = c(ext[4] - 3, ext[4] + 5, ext[4] + 9, ext[2] + 5, 5274500)
 
   for (i in seq_along(xc))
   {
-    expected = selected_region(xc[i], yc[i])
+    n = sum((las$X - xc[i])^2 + (las$Y - yc[i])^2 <= r^2)
     u = exec(reader_circles(xc[i], yc[i], r) + summarise(), on = f)
 
-    expect_lt(expected$area, expected$full)
-    expect_equal(u$npoints, expected$n)
-    expect_equal(u$area, expected$area)
-    expect_equal(u$density, expected$n / expected$area)
+    expect_equal(u$npoints, n)
+    expect_equal(u$area, pi * r^2)
+    expect_equal(u$density, n / (pi * r^2))
   }
 })
 
