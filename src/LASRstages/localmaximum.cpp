@@ -182,12 +182,9 @@ bool LASRlocalmaximum::process(PointCloud*& las)
 
     if (main_thread)
     {
-      #pragma omp critical
-      {
-        // can only be called in outer thread 0 AND is internally thread safe being called only in outer thread 0
-        (*progress)++;
-        progress->show();
-      }
+      // Progress is thread safe: the counter is atomic and only inner thread 0 refreshes the display
+      (*progress)++;
+      progress->show();
     }
 
     if (!las->get_point(i, &pp, &pointfilter)) { status[i] = NLM; } // The point was either filtered or withhelded
