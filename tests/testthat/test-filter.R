@@ -101,3 +101,35 @@ test_that("filter_with_grid works with a point on the edge of the grid (#354)",
   expect_equal(exec(filter_with_grid(0.1) + summarise(), on = p)$npoints, 1)
   expect_error(exec(filter_with_grid(0), on = p), "res must be > 0")
 })
+
+test_that("head n reads only the first n points (#245)",
+{
+  f <- system.file("extdata", "Topography.las", package="lasR")
+
+  u = exec(reader(filter = "head 1000") + summarise(), on = f)
+  expect_equal(u$npoints, 1000)
+
+  u = exec(reader(filter = "head 1000") + summarise(), on = f, streaming = TRUE)
+  expect_equal(u$npoints, 1000)
+
+  u = exec(reader(filter = "head 1000" + keep_ground()) + summarise(), on = f)
+  expect_equal(u$npoints, 1000)
+  expect_equal(names(u$npoints_per_class), "2")
+
+  u = exec(reader(filter = c("head 500", "-keep_class 2")) + summarise(), on = f)
+  expect_equal(u$npoints, 500)
+  expect_equal(names(u$npoints_per_class), "2")
+
+  load = callback(function(data) data, "xyz", no_las_update = TRUE)
+  las1 = exec(reader(filter = "head 10") + load, on = f)
+  las2 = exec(reader() + load, on = f)
+  expect_equal(nrow(las1), 10)
+  expect_equal(las1$X, las2$X[1:10])
+
+  u = exec(reader(filter = "head 1000000000") + summarise(), on = f)
+  expect_equal(u$npoints, 73403)
+
+  expect_error(reader(filter = "head 0"), "n > 0")
+  expect_error(reader(filter = "head abc"), "n > 0")
+  expect_error(write_las(filter = "head 10"), "only in the reader")
+})

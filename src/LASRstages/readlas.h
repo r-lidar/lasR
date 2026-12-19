@@ -27,6 +27,8 @@ private:
   Header* header; // ownwed only in streaming mode
   bool streaming;
   LASio* lasio;
+  uint64_t head;
+  uint64_t kept;
 };
 
 #endif

@@ -230,6 +230,10 @@ Condition* FilterParser::parse(const std::string& condition) const
   if (condition[0] == '-')
     return nullptr;
 
+  // 'head n' is not a point condition. It is handled by the readers, that stop after n points.
+  if (trim(condition).rfind("head ", 0) == 0)
+    return nullptr;
+
   static const std::vector<std::string> operators = {"%between%", "%outside%", "%in%", "%out%", "==", "!=", ">=", "<=", ">", "<"};
 
   // Find the operator in the condition

@@ -151,7 +151,7 @@ resolve_depth <- function(depth, ...)
   return(depth)
 }
 
-validate_filter <- function(condition, allow_laslib_filter)
+validate_filter <- function(condition, allow_laslib_filter = FALSE)
 {
   if (length(condition) == 0L) return(condition)
   if (length(condition) > 1L) return(sapply(condition, validate_filter, allow_laslib_filter = allow_laslib_filter))
@@ -159,6 +159,13 @@ validate_filter <- function(condition, allow_laslib_filter)
   if (substr(condition, 1, 1) == "-")
   {
     if (!allow_laslib_filter) stop(paste0("LASlib filter flags (", condition, ") are no longer supported except in the LAS/LAZ file reader stage"))
+    return(condition)
+  }
+  if (grepl("^\\s*head(\\s|$)", condition))
+  {
+    if (!allow_laslib_filter) stop(paste0("The filter '", condition, "' is supported only in the reader stages"))
+    if (!grepl("^\\s*head\\s+[0-9]+\\s*$", condition) || grepl("^\\s*head\\s+0+\\s*$", condition))
+      stop(paste0("Invalid filter '", condition, "': expected 'head n' with n > 0"))
     return(condition)
   }
   # Regex patterns for general attributes

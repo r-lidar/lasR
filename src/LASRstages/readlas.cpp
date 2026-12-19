@@ -5,6 +5,8 @@
 #include "print.h"
 
 #include <string>
+#include <cctype>
+#include <cstdlib>
 
 // Defined in lasmessage.cpp: indents the continuation lines of a multiline message
 void format_message(std::string& messsage, unsigned multiline_ident, bool append_trailing_lf);
@@ -58,6 +60,8 @@ LASRlasreader::LASRlasreader()
   header = nullptr;
   lasio = nullptr;
   streaming = true;
+  head = 0;
+  kept = 0;
 }
 
 bool LASRlasreader::set_chunk(Chunk& chunk)
@@ -70,6 +74,27 @@ bool LASRlasreader::set_chunk(Chunk& chunk)
     lasio->close();
     delete lasio;
     lasio = nullptr;
+  }
+
+  // Filter 'head n': the reader stops after n points.
+  head = 0;
+  kept = 0;
+  for (const auto& filter : filters)
+  {
+    size_t start = filter.find_first_not_of(" \t");
+    if (start == std::string::npos || filter.compare(start, 5, "head ") != 0) continue;
+
+    const char* s = filter.c_str() + start + 5;
+    while (*s == ' ' || *s == '\t') s++;
+    char* end = nullptr;
+    unsigned long long n = std::isdigit((unsigned char)*s) ? std::strtoull(s, &end, 10) : 0;
+    if (end) while (*end == ' ' || *end == '\t') end++;
+    if (n == 0 || *end != '\0')
+    {
+      last_error = "invalid filter '" + filter + "': expected 'head n' with n > 0";
+      return false;
+    }
+    head = (uint64_t)n;
   }
 
   lasio = new LASio();
@@ -118,6 +143,14 @@ bool LASRlasreader::process(Point*& point)
   if (point == nullptr)
     point = new Point(&header->schema);
 
+  // 'head n': enough points were read. In streaming mode this triggers a stop
+  if (head > 0 && kept >= head)
+  {
+    delete point;
+    point = nullptr;
+    return true;
+  }
+
   do
   {
     if (lasio->read_point(point))
@@ -132,6 +165,8 @@ bool LASRlasreader::process(Point*& point)
       point = nullptr;
     }
   } while (point != nullptr && pointfilter.filter(point));
+
+  if (point != nullptr) kept++;
 
   return true;
 }
@@ -166,6 +201,7 @@ bool LASRlasreader::process(PointCloud*& las)
     if (pointfilter.filter(&p)) continue;
     if (p.inside_buffer(xmin, ymin, xmax, ymax, circular)) p.set_buffered();
     if (!las->add_point(p)) return false;
+    if (head > 0 && ++kept >= head) break;
   }
 
   progress->done();
