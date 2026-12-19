@@ -224,3 +224,21 @@ test_that("callback returns one element per chunk when a chunk is emptied (#249)
   expect_null(ans$callback.1[[1]])
   expect_equal(ans$callback[[2]], ans$callback.1[[2]])
 })
+
+test_that("callback survives a garbage collection during the R function (#381)",
+{
+  f <- system.file("extdata", "Topography.las", package = "lasR")
+  fun <- function(data) length(lapply(data$Z, function(z) z))
+  n <- exec(reader_las() + summarise(), on = f)$npoints
+
+  for (i in 1:3)
+  {
+    ans <- exec(callback(fun, expose = "z"), on = f, progress = FALSE)
+    expect_equal(ans, n)
+  }
+
+  f <- system.file("extdata", "bcts/", package = "lasR")
+  f <- list.files(f, pattern = "(?i)\\.la(s|z)$", full.names = TRUE)
+  ans <- exec(callback(fun, expose = "z"), on = f, progress = FALSE)
+  expect_length(ans, length(f))
+})

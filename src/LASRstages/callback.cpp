@@ -97,9 +97,10 @@ bool LASRcallback::set_chunk(Chunk& chunk)
     int n = Rf_length(ans);
     SEXP new_ans = PROTECT(Rf_lengthgets(ans, n + 1));
     SET_VECTOR_ELT(new_ans, n, R_NilValue);
-    R_ReleaseObject(ans);
+    R_PreserveObject(new_ans);
+    if (owns_ans) R_ReleaseObject(ans);
     ans = new_ans;
-    R_PreserveObject(ans);
+    owns_ans = true;
     UNPROTECT(1);
   }
 
@@ -442,7 +443,11 @@ void LASRcallback::merge(const Stage* other)
   {
     int nnew = Rf_length(o->ans);
     int nmain = Rf_length(this->ans);
-    this->ans = Rf_lengthgets(this->ans, nmain+nnew);
+    SEXP new_ans = PROTECT(Rf_lengthgets(this->ans, nmain+nnew));
+    R_PreserveObject(new_ans);
+    R_ReleaseObject(this->ans);
+    this->ans = new_ans;
+    UNPROTECT(1);
     for (int i = 0 ; i < nnew ; i++)
       SET_VECTOR_ELT(this->ans, nmain+i, VECTOR_ELT(o->ans, i));
   }

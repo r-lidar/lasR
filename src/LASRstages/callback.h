@@ -18,7 +18,7 @@ public:
   bool use_rcapi() const override { return true; };
 
   // multi-threading
-  LASRcallback* clone() const override { return new LASRcallback(*this); };
+  LASRcallback* clone() const override { LASRcallback* p = new LASRcallback(*this); p->owns_ans = false; return p; };
   void merge(const Stage* other) override;
   void sort(const std::vector<int>& order) override;
 
@@ -30,6 +30,7 @@ private:
   SEXP fun;
   SEXP args;
   SEXP ans;
+  bool owns_ans = true;       // false in a clone as long as it shares 'ans' with the main pipeline
   std::vector<int> chunk_ids; // chunk id of each element of 'ans'
   bool has_output = false;    // at least one chunk returned something else than an updated data.frame
 
