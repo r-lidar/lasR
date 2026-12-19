@@ -42,7 +42,7 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/r-lidar/lasR/blob/main/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/r-lidar/lasR/blob/v0.23/DESCRIPTION)
 
 Roussel J (2026). *lasR: Fast and Pipeable Airborne LiDAR Data Tools*. R
 package version 0.23.0, <https://github.com/r-lidar/lasR>.
