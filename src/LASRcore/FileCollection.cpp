@@ -845,12 +845,31 @@ bool FileCollection::get_chunk_with_query(int i, Chunk& chunk) const
     chunk.ymax = maxy;
   }
 
-  if (chunk.xmin < xmin) chunk.xmin = xmin;
-  if (chunk.xmax > xmax) chunk.xmax = xmax;
-  if (chunk.ymin < ymin) chunk.ymin = ymin;
-  if (chunk.ymax > ymax) chunk.ymax = ymax;
+  // Clip the query to the coverage
+  double cxmin = std::max(chunk.xmin, xmin);
+  double cxmax = std::min(chunk.xmax, xmax);
+  double cymin = std::max(chunk.ymin, ymin);
+  double cymax = std::min(chunk.ymax, ymax);
   chunk.buffer = buffer;
   chunk.shape = q->type();
+
+  // #147
+  bool clip = true;
+  if (chunk.shape == ShapeType::CIRCLE && cxmin < cxmax && cymin < cymax)
+  {
+    if (q->contains(cxmin, cymin) && q->contains(cxmax, cymin) && q->contains(cxmin, cymax) && q->contains(cxmax, cymax))
+      chunk.shape = ShapeType::RECTANGLE;
+    else
+      clip = false;
+  }
+
+  if (clip)
+  {
+    chunk.xmin = cxmin;
+    chunk.xmax = cxmax;
+    chunk.ymin = cymin;
+    chunk.ymax = cymax;
+  }
 
   // With an R data.frame there is no file and thus no neighboring files. We can exit.
   if (use_dataframe)

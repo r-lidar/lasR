@@ -365,11 +365,27 @@ bool Engine::parse(const nlohmann::json& json, bool progress)
               bool intersects = !(qmaxx < xmin || qminx > xmax || qmaxy < ymin || qminy > ymax);
               if (!intersects) continue;
 
-              // Clamp to original bounding box and accumulate for temp bbox
-              temp_xmin = std::min(temp_xmin, std::max(qminx, xmin));
-              temp_ymin = std::min(temp_ymin, std::max(qminy, ymin));
-              temp_xmax = std::max(temp_xmax, std::min(qmaxx, xmax));
-              temp_ymax = std::max(temp_ymax, std::min(qmaxy, ymax));
+              // Clamp to original bounding box. Same rule as FileCollection::get_chunk_with_query():
+              // the circle is clamped only if it encloses the whole clamped box (#147)
+              double cminx = std::max(qminx, xmin);
+              double cminy = std::max(qminy, ymin);
+              double cmaxx = std::min(qmaxx, xmax);
+              double cmaxy = std::min(qmaxy, ymax);
+              Circle circle(x, y, r);
+              bool bl = circle.contains(cminx, cminy);
+              bool br = circle.contains(cmaxx, cminy);
+              bool tl = circle.contains(cminx, cmaxy);
+              bool tr = circle.contains(cmaxx, cmaxy);
+              if (bl && br && tl && tr)
+              {
+                qminx = cminx; qminy = cminy; qmaxx = cmaxx; qmaxy = cmaxy;
+              }
+
+              // Accumulate for temp bbox
+              temp_xmin = std::min(temp_xmin, qminx);
+              temp_ymin = std::min(temp_ymin, qminy);
+              temp_xmax = std::max(temp_xmax, qmaxx);
+              temp_ymax = std::max(temp_ymax, qmaxy);
 
               has_valid_query = true;
             }

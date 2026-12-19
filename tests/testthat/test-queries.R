@@ -121,7 +121,7 @@ test_that("reader_circle works with a buffer (#141)",
   res2 = read_las(res2$write_las)
 
   expect_equal(res1, res2)
-  expect_equal(dim(res1), c(29488, 18))
+  expect_equal(dim(res1), c(33735, 18))
 })
 
 test_that("circle buffer is removed #142",
@@ -158,14 +158,42 @@ test_that("circle buffer is removed #142",
   expect_equal(terra::ymax(ans), 5017902 + 81)
 })
 
-test_that("circle buffer is removed #143",
+test_that("circle query larger than the coverage returns the whole coverage #143 #147",
 {
-  read_small <- reader_circles(xc = 684876.6, yc = 5017902, r = 800)
+  file <- system.file("extdata", "Megaplot.las", package = "lasR")
+  read_large <- reader_circles(xc = 684876.6, yc = 5017902, r = 800)
   chm <- lasR::chm(res = 1)
 
-  #ans <- lasR::exec(read_small + chm, on = file)
+  ans <- lasR::exec(read_large + chm, on = file)
+  ref <- lasR::exec(lasR::chm(res = 1), on = file)
 
-  # TO BE TESTED DOES NOT WORK YET
+  expect_equal(as.vector(terra::ext(ans)), as.vector(terra::ext(ref)))
+  expect_equal(ans[], ref[])
+})
+
+test_that("circle query partially outside the coverage keeps its center #147",
+{
+  file <- system.file("extdata", "Megaplot.las", package = "lasR")
+  xc <- 684850 ; yc <- 5017920 ; r <- 100
+  chm <- lasR::chm(res = 1)
+
+  ans <- lasR::exec(reader_circles(xc, yc, r) + chm, on = file)
+  ref <- lasR::exec(lasR::chm(res = 1), on = file)
+
+  #terra::plot(ref)
+  #terra::plot(ans, add = T, col = lidR::height.colors(10))
+
+  # Raster covers the circle, non-NA cells are within the circle
+  expect_equal(terra::xmin(ans), 684850 - r)
+  expect_equal(terra::ymax(ans), yc + r + 1)
+  xy <- terra::xyFromCell(ans, which(!is.na(ans[])))
+  expect_true(all(sqrt((xy[,1] - xc)^2 + (xy[,2] - yc)^2) <= r + 1))
+
+  # Cells strictly within the circle are identical to the full CHM
+  ref <- terra::crop(terra::extend(ref, ans), ans)
+  xy <- terra::xyFromCell(ans, 1:terra::ncell(ans))
+  inside <- sqrt((xy[,1] - xc)^2 + (xy[,2] - yc)^2) < r - 1
+  expect_equal(ans[][inside], ref[][inside])
 })
 
 
