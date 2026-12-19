@@ -29,6 +29,7 @@ private:
   LASio* lasio;
   uint64_t head;
   uint64_t kept;
+  uint64_t nread; // streaming mode: points read so far, to throttle the progress bar
 };
 
 #endif

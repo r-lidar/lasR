@@ -16,6 +16,7 @@
 - Fix: `sampling_voxel()` on large point clouds (more than ~2 billion voxels) could treat two distinct voxels as the same voxel and remove points that should have been retained.
 - Fix: #243
 - Fix: `reader_circles()` with a circle larger than the point cloud coverage returned a disc the size of the coverage instead of the entire coverage. #147
+- Fix: progress bar when a pipeline is streamed #168
 
 - Doc: `%between%` is documented as inclusive on the lower bound and exclusive on the upper bound (`[x, y[`), unlike `keep_z_between()` which is inclusive on both bounds. #287
 

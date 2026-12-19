@@ -62,6 +62,7 @@ LASRlasreader::LASRlasreader()
   streaming = true;
   head = 0;
   kept = 0;
+  nread = 0;
 }
 
 bool LASRlasreader::set_chunk(Chunk& chunk)
@@ -79,6 +80,7 @@ bool LASRlasreader::set_chunk(Chunk& chunk)
   // Filter 'head n': the reader stops after n points.
   head = 0;
   kept = 0;
+  nread = 0;
   for (const auto& filter : filters)
   {
     size_t start = filter.find_first_not_of(" \t");
@@ -141,13 +143,27 @@ bool LASRlasreader::process(Header*& header)
 bool LASRlasreader::process(Point*& point)
 {
   if (point == nullptr)
+  {
     point = new Point(&header->schema);
+
+    // #168: first point of the chunk, initialize the progress bar of the stream
+    progress->reset();
+    progress->set_total(header->number_of_point_records);
+    progress->set_prefix("Pipeline (streaming)");
+  }
+
+  if ((++nread & 8191) == 0)
+  {
+    progress->update(lasio->p_count());
+    progress->show();
+  }
 
   // 'head n': enough points were read. In streaming mode this triggers a stop
   if (head > 0 && kept >= head)
   {
     delete point;
     point = nullptr;
+    progress->done();
     return true;
   }
 
@@ -163,6 +179,7 @@ bool LASRlasreader::process(Point*& point)
       // In streaming mode this triggers a stop
       delete point;
       point = nullptr;
+      progress->done();
     }
   } while (point != nullptr && pointfilter.filter(point));
 
