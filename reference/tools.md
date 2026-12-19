@@ -36,31 +36,31 @@ algo1 <- rasterize(1, "max")
 algo2 <- rasterize(4, "min")
 print(algo1)
 #> -----------
-#> rasterize (uid:4f9933a98ef5)
+#> rasterize (uid:de305e697f36)
 #>   method : [max] 
 #>   window : 1.00 
 #>   res : 1.00 
 #>   filter : [] 
-#>   output : /tmp/RtmpEaWjot/file226de071e9e.tif 
+#>   output : /tmp/Rtmp0gk9hw/file218657f6f595.tif 
 #> -----------
 #> 
 #> NULL
 pipeline <- algo1 + algo2
 print(pipeline)
 #> -----------
-#> rasterize (uid:4f9933a98ef5)
+#> rasterize (uid:de305e697f36)
 #>   method : [max] 
 #>   window : 1.00 
 #>   res : 1.00 
 #>   filter : [] 
-#>   output : /tmp/RtmpEaWjot/file226de071e9e.tif 
+#>   output : /tmp/Rtmp0gk9hw/file218657f6f595.tif 
 #> -----------
-#> rasterize (uid:6c38099f26d2)
+#> rasterize (uid:62e90ea69010)
 #>   method : [min] 
 #>   window : 4.00 
 #>   res : 4.00 
 #>   filter : [] 
-#>   output : /tmp/RtmpEaWjot/file226d25a77dea.tif 
+#>   output : /tmp/Rtmp0gk9hw/file21864202774c.tif 
 #> -----------
 #> 
 #> NULL

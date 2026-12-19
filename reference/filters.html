@@ -87,7 +87,7 @@ Note that, unlike the %between% operator, keep_z_between(x, y) is inclusive on b
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Point Filters</h1>
-      <small class="dont-index">Source: <a href="https://github.com/r-lidar/lasR/blob/v0.23/R/filters.R" class="external-link"><code>R/filters.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/r-lidar/lasR/blob/main/R/filters.R" class="external-link"><code>R/filters.R</code></a></small>
       <div class="d-none name"><code>filters.Rd</code></div>
     </div>
 
@@ -180,14 +180,14 @@ Note that, unlike the <code>%between%</code> operator, <code>keep_z_between(x, y
 <span class="r-in"><span><span class="va">gnd</span> <span class="op">=</span> <span class="fu">keep_class</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>,<span class="fl">9</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="reader.html">reader</a></span><span class="op">(</span><span class="va">gnd</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -----------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> reader (uid:554cd525385e)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> reader (uid:b735f109ae20)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   filter : [Classification %in% 2 9] </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   output :  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -----------</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="fu"><a href="triangulate.html">triangulate</a></span><span class="op">(</span>filter <span class="op">=</span> <span class="fu">keep_ground</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -----------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> triangulate (uid:1f27adc1c578)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> triangulate (uid:022c50dd0287)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   use_attribute : Z </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   max_edge : 0.00 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   filter : [Classification == 2] </span>
@@ -196,12 +196,12 @@ Note that, unlike the <code>%between%</code> operator, <code>keep_z_between(x, y
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="fu"><a href="rasterize.html">rasterize</a></span><span class="op">(</span><span class="fl">1</span>, <span class="st">"max"</span>, filter <span class="op">=</span> <span class="st">"Z &gt; 5"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -----------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> rasterize (uid:3d90a8637c7d)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> rasterize (uid:a221834c1f19)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   method : [max] </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   window : 1.00 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   res : 1.00 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   filter : [Z &gt; 5] </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   output : /tmp/RtmpEaWjot/file226d682443ad.tif </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   output : /tmp/Rtmp0gk9hw/file21869f23f2.tif </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -----------</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 </code></pre></div>

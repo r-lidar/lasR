@@ -59,7 +59,7 @@ chm2 = lasR:::focal(chm, 8, fun = "mean")
 chm3 = lasR:::focal(chm, 8, fun = "max")
 pipeline <- reader() + chm + chm2 + chm2
 ans = exec(pipeline, on = f)
-#> Warning: GDAL Error 1: TIFFResetField:/tmp/RtmpEaWjot/file226d10f48fdd.tif: Can not read TIFF directory entry.
+#> Warning: GDAL Error 1: TIFFResetField:/tmp/Rtmp0gk9hw/file21867c7ea6b0.tif: Can not read TIFF directory entry.
 
 terra::plot(ans[[1]])
 

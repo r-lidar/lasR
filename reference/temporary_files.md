@@ -26,7 +26,7 @@ string. Path to a temporary file.
 
 ``` r
 tempshp()
-#> [1] "/tmp/RtmpEaWjot/file226d1968196f.shp"
+#> [1] "/tmp/Rtmp0gk9hw/file2186415c040c.shp"
 templaz()
-#> [1] "/tmp/RtmpEaWjot/file226da260c6.laz"
+#> [1] "/tmp/Rtmp0gk9hw/file218629a899e6.laz"
 ```

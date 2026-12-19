@@ -27,5 +27,5 @@ f <- system.file("extdata", "Example.las", package="lasR")
 
 pipeline <- add_rgb() + write_las()
 exec(pipeline, on = f)
-#> [1] "/tmp/RtmpEaWjot/Example.las"
+#> [1] "/tmp/Rtmp0gk9hw/Example.las"
 ```

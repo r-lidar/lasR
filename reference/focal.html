@@ -47,7 +47,7 @@ The edges are handled by adjusting the window."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Calculate focal ("moving window") values for each cell of a raster</h1>
-      <small class="dont-index">Source: <a href="https://github.com/r-lidar/lasR/blob/v0.23/R/stages.R" class="external-link"><code>R/stages.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/r-lidar/lasR/blob/main/R/stages.R" class="external-link"><code>R/stages.R</code></a></small>
       <div class="d-none name"><code>focal.Rd</code></div>
     </div>
 
@@ -109,7 +109,7 @@ other format supported by GDAL.</p>
 <span class="r-in"><span><span class="va">chm3</span> <span class="op">=</span> <span class="fu">lasR</span><span class="fu">:::</span><span class="fu">focal</span><span class="op">(</span><span class="va">chm</span>, <span class="fl">8</span>, fun <span class="op">=</span> <span class="st">"max"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">pipeline</span> <span class="op">&lt;-</span> <span class="fu"><a href="reader.html">reader</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="va">chm</span> <span class="op">+</span> <span class="va">chm2</span> <span class="op">+</span> <span class="va">chm2</span></span></span>
 <span class="r-in"><span><span class="va">ans</span> <span class="op">=</span> <span class="fu"><a href="exec.html">exec</a></span><span class="op">(</span><span class="va">pipeline</span>, on <span class="op">=</span> <span class="va">f</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>GDAL Error 1: TIFFResetField:/tmp/RtmpEaWjot/file226d10f48fdd.tif: Can not read TIFF directory entry.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>GDAL Error 1: TIFFResetField:/tmp/Rtmp0gk9hw/file21867c7ea6b0.tif: Can not read TIFF directory entry.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ans</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="focal-1.png" alt="" width="700" height="433"></span>
