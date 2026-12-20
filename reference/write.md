@@ -105,5 +105,5 @@ tri  <- triangulate(filter = keep_ground())
 normalize <- tri + transform_with(tri)
 pipeline <- read + normalize + write_las(paste0(tempdir(), "/*_norm.las"))
 exec(pipeline, on = f)
-#> [1] "/tmp/RtmpuZ8R8g/Topography_norm.las"
+#> [1] "/tmp/Rtmp2a6uPO/Topography_norm.las"
 ```

@@ -105,7 +105,7 @@ exec(pipeline, on = f)
 #> [4,] 0.0000000  0.0000000    0    1
 #> 
 #> $write_las
-#> [1] "/tmp/RtmpuZ8R8g/Topography.las"
+#> [1] "/tmp/Rtmp2a6uPO/Topography.las"
 #> 
 
 # store a raster value as-is into an extra byte attribute (operator = "=").

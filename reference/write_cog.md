@@ -57,7 +57,7 @@ ans
 #> resolution  : 1, 1  (x, y)
 #> extent      : 273357, 273643, 5274357, 5274643  (xmin, xmax, ymin, ymax)
 #> coord. ref. : NAD83(CSRS) / MTM zone 7 (EPSG:2949)
-#> source      : file21f5624f7b01.tif
+#> source      : file217e586c90cd.tif
 #> name        : max
 #> 
 #> $write_cog
@@ -66,7 +66,7 @@ ans
 #> resolution  : 1, 1  (x, y)
 #> extent      : 273357, 273643, 5274357, 5274643  (xmin, xmax, ymin, ymax)
 #> coord. ref. : NAD83(CSRS) / MTM zone 7 (EPSG:2949)
-#> source      : file21f5747f5fa9.tif
+#> source      : file217e217cd911.tif
 #> name        : max
 #> 
 ```
