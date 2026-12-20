@@ -23,8 +23,11 @@ test_that("aggregate handles inconsistancies",
   agg  = lasR:::aggregate(0.5, gerr(X), nmetrics = 1)
   agg2 = lasR:::aggregate(0.5, ger2(X), nmetrics = 2)
 
-  expect_error(exec(agg, f), "inconsistant number of items")
-  expect_error(exec(agg2, f), "inconsistant number of items")
+  # Which error is raised depends on which group is evaluated first (order of the unordered map):
+  # either a later group mismatches the first one, or the first group mismatches nmetrics.
+  msg = "inconsistant number of items|does not return the number of items declared"
+  expect_error(exec(agg, f), msg)
+  expect_error(exec(agg2, f), msg)
 })
 
 test_that("aggregate works with a vector instead of a list",
