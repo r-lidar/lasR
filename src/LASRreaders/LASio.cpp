@@ -1,5 +1,6 @@
 #include "LASio.h"
 #include "LAZblocks.h"
+#include "COPCwriter.h"
 
 #include <algorithm>
 #include "lasreader.hpp"
@@ -70,6 +71,7 @@ LASio::LASio()
 
   copc_depth = -1;
   copc_density = 256;
+  copc_experimental = false;
 }
 
 LASio::~LASio()
@@ -185,7 +187,16 @@ void LASio::create(const std::string& file)
 
   laswriteopener = new LASwriteOpener;
   laswriteopener->set_file_name(file.c_str());
-  laswriter = laswriteopener->open(lasheader);
+
+  if (copc_experimental && laswriteopener->get_format() == LAS_TOOLS_FORMAT_COPC)
+  {
+    COPCwriter* copcwriter = new COPCwriter(copc_bbox[0], copc_bbox[1], copc_bbox[2], copc_bbox[3], copc_bbox[4], copc_bbox[5], copc_npoints);
+    if (copcwriter->open(file.c_str(), lasheader)) laswriter = copcwriter; else delete copcwriter;
+  }
+  else
+  {
+    laswriter = laswriteopener->open(lasheader);
+  }
 
   if (!laswriter)
     throw std::runtime_error("LASlib internal error. Cannot open LASwriter."); // # nocov
@@ -521,6 +532,9 @@ void LASio::init(const Header* header)
   lasheader->y_offset             = header->schema.attributes[AttributeCore::Y].value_offset;
   lasheader->z_offset             = header->schema.attributes[AttributeCore::Z].value_offset;
   lasheader->number_of_point_records = 0;
+  copc_bbox[0] = header->min_x; copc_bbox[1] = header->min_y; copc_bbox[2] = header->min_z;
+  copc_bbox[3] = header->max_x; copc_bbox[4] = header->max_y; copc_bbox[5] = header->max_z;
+  copc_npoints = header->number_of_point_records;
   /*lasheader->min_x                = xmin;
   lasheader->min_y                = ymin;
   lasheader->max_x                = xmax;

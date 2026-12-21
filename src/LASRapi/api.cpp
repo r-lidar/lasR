@@ -595,7 +595,7 @@ Pipeline write_las(std::string ofile, std::vector<std::string> filter, bool keep
   return Pipeline(s);
 }
 
-Pipeline write_copc(std::string ofile, std::vector<std::string> filter, bool keep_buffer, int max_depth, std::string density)
+Pipeline write_copc(std::string ofile, std::vector<std::string> filter, bool keep_buffer, int max_depth, std::string density, bool experimental_writer)
 {
   std::string ext = ofile.substr(ofile.size()-9, ofile.size());
   if (ext != ".copc.laz") throw std::invalid_argument("File must be .copc.laz");
@@ -616,6 +616,7 @@ Pipeline write_copc(std::string ofile, std::vector<std::string> filter, bool kee
   s.set("filter", filter);
   s.set("keep_buffer", keep_buffer);
   s.set("density", d);
+  s.set("experimental_writer", experimental_writer);
   if (max_depth >= 0)
     s.set("max_depth", max_depth);
 

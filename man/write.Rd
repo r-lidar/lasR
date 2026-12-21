@@ -19,7 +19,8 @@ write_copc(
   filter = "",
   keep_buffer = FALSE,
   max_depth = NA,
-  density = "dense"
+  density = "dense",
+  experimental_writer = FALSE
 )
 
 write_pcd(ofile = paste0(tempdir(), "/*.pcd"), binary = TRUE)
@@ -52,6 +53,11 @@ on the attributes of the point cloud.}
 With 'sparce' each Octree octant is subdivided into 64 x 64 x 64 cells which mean that the density of point
 is light. Normal is 128, dense is 256.}
 
+\item{experimental_writer}{bool. Use an experimental COPC writer whose memory usage does not depend on the
+number of points. The first three levels of the octree stay in memory. The other points are written in a
+temporary file next to the output when they use more than 512 MB (environment variable
+\code{LASR_COPC_MEMORY_BUDGET}, in bytes).}
+
 \item{binary}{boolean. Write binary or ascii PCD files.}
 }
 \description{
@@ -61,10 +67,10 @@ corresponding to the original collection of files.
 }
 \details{
 \code{write_las} can write a COPC LAZ file simply by naming the output file with the ".copc.laz" extension.
-However, users must be cautious. Writing COPC is not optimized for memory usage and requires two copies
-of the point cloud in memory to ensure proper sorting and writing. If the user cannot afford to keep
-two copies of the point cloud in RAM, they should use a more specialized writer such as Untwine (PDAL)
-or lascopcindex (LAStools).\cr
+However, users must be cautious. The default COPC writer is not optimized for memory usage and requires
+two copies of the point cloud in memory to ensure proper sorting and writing. If the user cannot afford to
+keep two copies of the point cloud in RAM, they can use the experimental writer of \code{write_copc} or a more
+specialized writer such as Untwine (PDAL) or lascopcindex (LAStools).\cr
 \code{write_copc} is a wrapper around \code{write_las}, with a few extra arguments to control the COPC format.\cr
 \code{write_pcd} cannot merge multiple files into one bigger file yet. It cannot write a subset of the file
 either yet.
