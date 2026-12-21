@@ -183,6 +183,7 @@ JSON configurations accept `"independent_files": true` in `processing`.
 
 ### Coordinate Systems
 - `set_crs()` - Set coordinate reference system
+- `transform_crs()` - Reproject the point cloud
 
 ### Information & Analysis  
 - `info()` - Get point cloud information and statistics

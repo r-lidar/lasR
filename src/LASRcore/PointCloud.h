@@ -71,6 +71,7 @@ public:
   bool is_attribute_loadable(int index);
   void delete_point(Point* p = nullptr);
   bool delete_deleted();
+  void clean_spatialindex();
   //bool sort();
   bool sort(const std::vector<int>& order);
 
@@ -97,7 +98,6 @@ public:
   #endif
 
 private:
-  void clean_spatialindex();
   void clean_query();
   bool alloc_buffer();
   bool realloc_buffer();

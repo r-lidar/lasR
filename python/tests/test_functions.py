@@ -427,6 +427,14 @@ class TestCRSOperations(unittest.TestCase):
         pipeline = pylasr.set_crs(wkt)
         self.assertIsInstance(pipeline, pylasr.Pipeline)
 
+    def test_transform_crs(self):
+        """Test transform_crs with EPSG code or WKT string"""
+        wkt = 'GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563]]]'
+        self.assertIsInstance(pylasr.transform_crs(4326), pylasr.Pipeline)
+        self.assertIsInstance(pylasr.transform_crs(wkt), pylasr.Pipeline)
+        with self.assertRaises(ValueError):
+            pylasr.transform_crs(4326.0)
+
 
 class TestWriters(unittest.TestCase):
     """Test writer pipeline functions"""

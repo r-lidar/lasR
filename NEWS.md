@@ -1,3 +1,8 @@
+# lasR 0.24
+
+- New: stage `transform_crs()` to reproject the point cloud.
+- Fix: `write_pcd()` wrote an invalid binary file when the coordinates are stored as double.
+
 # lasR 0.23
 
 - New: output file names of all stages accept tags, replaced for each chunk: `{CHUNKNAME}` (equivalent to `*`), `{XCENTER}`, `{YCENTER}`, `{XMIN}`, `{XMAX}`, `{YMIN}`, `{YMAX}`, e.g. `write_las("folder/{XCENTER}_{YCENTER}.las")` or `rasterize(1, "max", ofile = "folder/{XMIN}_{YMIN}_chm.tif")`. #97

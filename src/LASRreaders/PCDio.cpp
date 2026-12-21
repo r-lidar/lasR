@@ -553,10 +553,7 @@ void PCDio::create(const std::string& file)
   ostream <<  std::endl;
 
   ostream << "SIZE";
-  if (schema.attributes[1].type == AttributeType::INT32) // LAS format
-    ostream << " 8 8 8";
-  else
-    ostream << " 4 4 4";
+  for (int i = 1 ; i <= 3 ; i++) ostream << (schema.attributes[i].type == AttributeType::FLOAT ? " 4" : " 8");
   for (int i = 4; i < schema.num_attributes(); ++i)
   {
     if (schema.attributes[i].type == AttributeType::BIT) continue;

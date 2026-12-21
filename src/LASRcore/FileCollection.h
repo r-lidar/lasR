@@ -56,6 +56,7 @@ public:
   void set_crs(const CRS& crs) { this->crs = crs; };
   CRS get_crs() const { return crs; };
   const std::vector<std::filesystem::path>& get_files() const;
+  const std::vector<Header>& get_headers() const { return headers; };
   bool check_spatial_index();
   void set_all_indexed();
   void clear();
