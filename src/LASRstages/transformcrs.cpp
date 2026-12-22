@@ -6,20 +6,11 @@
 
 // OGRCoordinateTransformation is not thread-safe. Each thread gets a copy of the ones built on the
 // main thread rather than new ones that may use another operation (e.g. a grid shift).
-LASRtransformcrs::LASRtransformcrs(const LASRtransformcrs& other) : Stage(other)
+LASRtransformcrs::Source::Source(const Source& other) : crs(other.crs)
 {
   static std::mutex mutex;
   std::lock_guard<std::mutex> lock(mutex);
-
-  for (const auto& s : other.sources) sources.push_back({s.crs, Transformation(s.transform ? s.transform->Clone() : nullptr)});
-  files = other.files;
-  current = other.current;
-  target_crs = other.target_crs;
-  transform_z = other.transform_z;
-  xoffset = other.xoffset;
-  yoffset = other.yoffset;
-  margin = other.margin;
-  std::copy(other.extent, other.extent + 4, extent);
+  transform.reset(other.transform->Clone());
 }
 
 bool LASRtransformcrs::set_parameters(const nlohmann::json& stage)
@@ -40,9 +31,9 @@ bool LASRtransformcrs::set_parameters(const nlohmann::json& stage)
 
   // Z is transformed if the target CRS describes the heights (3D or compound CRS)
   int axes = target_crs.get_crs().GetAxesCount();
-  if (axes != 2 && axes != 3)
+  if ((axes != 2 && axes != 3) || target_crs.get_crs().IsGeocentric())
   {
-    last_error = "the target CRS must be a 2D or 3D CRS";
+    last_error = "the target CRS must be a 2D or 3D CRS, not geocentric";
     return false;
   }
 
@@ -68,18 +59,15 @@ static CRS keep_vertical(const CRS& target, const CRS& source)
   const OGR_SRSNode* node = src.GetAttrNode("COMPD_CS|VERT_CS");
   if (node == nullptr) return target;
 
-  char* wkt = nullptr;
-  node->exportToWkt(&wkt);
   OGRSpatialReference vertical;
-  OGRErr err = vertical.importFromWkt(wkt);
-  CPLFree(wkt);
-  if (err != OGRERR_NONE) return target;
+  vertical.SetRoot(node->Clone());
 
   OGRSpatialReference horizontal = target.get_crs();
   OGRSpatialReference compound;
   std::string name = std::string(horizontal.GetName()) + " + " + vertical.GetName();
   compound.SetCompoundCS(name.c_str(), &horizontal, &vertical);
 
+  char* wkt = nullptr;
   const char* options[] = {"FORMAT=WKT2", nullptr};
   if (compound.exportToWkt(&wkt, options) != OGRERR_NONE) return target;
   CRS crs((std::string(wkt)));
@@ -89,8 +77,10 @@ static CRS keep_vertical(const CRS& target, const CRS& source)
 
 void LASRtransformcrs::add_source(const CRS& crs)
 {
-  sources.push_back({crs, nullptr});
-  if (!crs.is_valid() || (transform_z && crs.get_crs().GetAxesCount() != 3)) return;
+  if (!crs.is_valid())
+    throw std::runtime_error("cannot reproject the point cloud. Does it have a CRS?");
+  if (transform_z && crs.get_crs().GetAxesCount() != 3)
+    throw std::runtime_error("the target CRS describes the heights but the CRS of the point cloud does not. Assign one with set_crs()");
 
   // x is the longitude or the easting
   OGRSpatialReference source = crs.get_crs();
@@ -103,9 +93,12 @@ void LASRtransformcrs::add_source(const CRS& crs)
 #if GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3,3,0)
   options.SetBallparkAllowed(!transform_z);
 #else
-  if (transform_z) return;
+  if (transform_z) throw std::runtime_error("the transformation of the heights requires GDAL >= 3.3");
 #endif
-  sources.back().transform.reset(OGRCreateCoordinateTransformation(&source, &target, options));
+  Source s(crs);
+  s.transform.reset(OGRCreateCoordinateTransformation(&source, &target, options));
+  if (s.transform == nullptr) throw std::runtime_error("no transformation from the CRS of the point cloud to the target CRS");
+  sources.push_back(std::move(s));
 }
 
 // Receives the source CRS. The next stages receive the target CRS. The transformations are built
@@ -113,6 +106,7 @@ void LASRtransformcrs::add_source(const CRS& crs)
 void LASRtransformcrs::set_crs(const CRS& crs)
 {
   this->crs = transform_z ? target_crs : keep_vertical(target_crs, crs);
+  if (file_collection == nullptr) return; // the pipeline is parsed but not executed
   if (!sources.empty() && crs == sources[0].crs) return;
 
   sources.clear();
@@ -121,7 +115,7 @@ void LASRtransformcrs::set_crs(const CRS& crs)
 
   // Files in different CRS are each reprojected from their own CRS, unless set_crs() assigned one.
   // A file without CRS gets the CRS received.
-  if (file_collection == nullptr || !(crs == file_collection->get_crs())) return;
+  if (!(crs == file_collection->get_crs())) return;
 
   const std::vector<Header>& headers = file_collection->get_headers();
   for (size_t i = 0 ; i < headers.size() ; i++)
@@ -129,14 +123,15 @@ void LASRtransformcrs::set_crs(const CRS& crs)
     int k = 0;
     while (headers[i].crs.is_valid() && k < (int)sources.size() && !same_crs(sources[k].crs, headers[i].crs)) k++;
     if (k == (int)sources.size()) add_source(headers[i].crs);
+    if (!transform_z && !same_crs(keep_vertical(target_crs, sources[k].crs), this->crs)) throw std::runtime_error("the files do not have the same vertical CRS");
     files[file_collection->get_files()[i].string()] = k;
   }
 }
 
 // Bounding box of the reprojected box. The edges are sampled because they are curved.
-static bool reproject_bbox(OGRCoordinateTransformation* transform, double& xmin, double& ymin, double& xmax, double& ymax, int n = 20)
+static void reproject_bbox(OGRCoordinateTransformation* transform, double& xmin, double& ymin, double& xmax, double& ymax, int n = 20)
 {
-  if (transform == nullptr) return false;
+  if (xmin >= std::numeric_limits<double>::max()) return; // empty PCD file
 
   std::vector<double> x, y;
   for (int i = 0 ; i <= n ; i++)
@@ -151,24 +146,25 @@ static bool reproject_bbox(OGRCoordinateTransformation* transform, double& xmin,
   CPLPushErrorHandler(CPLQuietErrorHandler);
   transform->Transform((int)x.size(), x.data(), y.data(), nullptr, ok.data());
   CPLPopErrorHandler();
-  if (std::count(ok.begin(), ok.end(), 0) > 0) return false;
+  if (std::count(ok.begin(), ok.end(), 0) > 0) throw std::runtime_error("cannot reproject the extent of the point cloud");
 
   xmin = *std::min_element(x.begin(), x.end());
   ymin = *std::min_element(y.begin(), y.end());
   xmax = *std::max_element(x.begin(), x.end());
   ymax = *std::max_element(y.begin(), y.end());
-  return true;
 }
 
 // Like transform_with() with a matrix: the next stages receive the reprojected extent. The extent
 // of files in different CRS mixes their coordinates: it is the union of the reprojected files.
 void LASRtransformcrs::get_extent(double& xmin, double& ymin, double& xmax, double& ymax)
 {
+  if (sources.empty()) return; // the pipeline is parsed but not executed
+
   double x0 = xmin, y0 = ymin, x1 = xmax, y1 = ymax;
 
   if (sources.size() == 1)
   {
-    if (!reproject_bbox(sources[0].transform.get(), x0, y0, x1, y1, 1000)) return;
+    reproject_bbox(sources[0].transform.get(), x0, y0, x1, y1, 1000);
   }
   else
   {
@@ -179,7 +175,7 @@ void LASRtransformcrs::get_extent(double& xmin, double& ymin, double& xmax, doub
     for (size_t i = 0 ; i < headers.size() ; i++)
     {
       double a = headers[i].min_x, b = headers[i].min_y, c = headers[i].max_x, d = headers[i].max_y;
-      if (!reproject_bbox(sources[files[file_collection->get_files()[i].string()]].transform.get(), a, b, c, d)) return;
+      reproject_bbox(sources[files[file_collection->get_files()[i].string()]].transform.get(), a, b, c, d);
       x0 = std::min(x0, a);
       y0 = std::min(y0, b);
       x1 = std::max(x1, c);
@@ -216,34 +212,11 @@ bool LASRtransformcrs::set_chunk(Chunk& chunk)
         return false;
       }
     }
-
-    if (!transform_z && !same_crs(keep_vertical(target_crs, sources[current].crs), crs))
-    {
-      last_error = "the files do not have the same vertical CRS";
-      return false;
-    }
-  }
-
-  const Source& s = sources[current];
-
-  if (s.transform == nullptr)
-  {
-    if (!s.crs.is_valid())
-      last_error = "cannot reproject the point cloud. Does it have a CRS?";
-    else if (transform_z && s.crs.get_crs().GetAxesCount() != 3)
-      last_error = "the target CRS describes the heights but the CRS of the point cloud does not. Assign one with set_crs()";
-    else
-      last_error = "no transformation from the CRS of the point cloud to the target CRS";
-    return false;
   }
 
   double diagonal = std::hypot(chunk.xmax - chunk.xmin, chunk.ymax - chunk.ymin);
 
-  if (!reproject_bbox(s.transform.get(), chunk.xmin, chunk.ymin, chunk.xmax, chunk.ymax))
-  {
-    warning("cannot reproject the extent of the chunk %s\n", chunk.name.c_str());
-    return Stage::set_chunk(chunk);
-  }
+  reproject_bbox(sources[current].transform.get(), chunk.xmin, chunk.ymin, chunk.xmax, chunk.ymax);
 
   // Buffer in the units of the target CRS
   if (diagonal > 0) chunk.buffer *= std::hypot(chunk.xmax - chunk.xmin, chunk.ymax - chunk.ymin) / diagonal;
@@ -279,9 +252,8 @@ bool LASRtransformcrs::process(PointCloud*& las)
   // points (PCD) or between degrees and a linear unit. 1e-7 degree is about 1 cm.
   double xscale = attrx.scale_factor;
   double yscale = attry.scale_factor;
-  bool geographic = target_crs.get_crs().IsGeographic();
-  if (attrx.type != AttributeType::INT32 || attry.type != AttributeType::INT32 || s.crs.get_crs().IsGeographic() != geographic)
-    xscale = yscale = geographic ? 1e-7 : 0.01;
+  if (attrx.type != AttributeType::INT32 || attry.type != AttributeType::INT32 || s.crs.get_crs().IsGeographic() != target_crs.get_crs().IsGeographic())
+    xscale = yscale = margin;
 
   // By batch: one by one is much slower
   const size_t batch = 65536;
@@ -289,12 +261,9 @@ bool LASRtransformcrs::process(PointCloud*& las)
   std::vector<unsigned char*> data(batch);
   std::vector<int> ok(batch);
   const double max = std::numeric_limits<int>::max();
-  size_t total = 0;
-  size_t dropped = 0;
   bool more = true;
+  bool failed = false;
 
-  Point p;
-  p.set_schema(&las->header->schema);
   AttributeAccessor set_z("Z");
 
   while (more)
@@ -312,40 +281,24 @@ bool LASRtransformcrs::process(PointCloud*& las)
     CPLPushErrorHandler(CPLQuietErrorHandler);
     if (n > 0) s.transform->Transform((int)n, x.data(), y.data(), transform_z ? z.data() : nullptr, ok.data());
     CPLPopErrorHandler();
-    total += n;
 
     for (size_t i = 0 ; i < n ; i++)
     {
-      // If the extent could not be reprojected
-      if (ok[i] && std::isnan(xoffset))
-      {
-        xoffset = std::round(x[i]);
-        yoffset = std::round(y[i]);
-      }
-
       double X = std::round((x[i] - xoffset) / xscale);
       double Y = std::round((y[i] - yoffset) / yscale);
 
       // Outside the domain of the transformation or not storable on 32 bits
-      p.data = data[i];
       if (!ok[i] || !(std::fabs(X) <= max) || !(std::fabs(Y) <= max))
       {
-        p.set_deleted();
-        dropped++;
+        failed = true;
         continue;
       }
 
-      p.set_X(X);
-      p.set_Y(Y);
-      if (transform_z) set_z(&p, z[i]);
+      las->point.data = data[i];
+      las->point.set_X(X);
+      las->point.set_Y(Y);
+      if (transform_z) set_z(&las->point, z[i]);
     }
-  }
-
-  // A missing geoid grid fails every point
-  if (transform_z && total > 0 && dropped == total)
-  {
-    last_error = "no transformation of the heights. PROJ may need a geoid grid, see https://cdn.proj.org";
-    return false;
   }
 
   // A float or a double becomes an integer in the same bytes
@@ -357,13 +310,15 @@ bool LASRtransformcrs::process(PointCloud*& las)
   las->header->crs = crs;
   las->clean_spatialindex(); // the points moved
 
-  if (dropped > 0)
-  {
-    warning("%lu points that cannot be reprojected were discarded\n", (unsigned long)dropped);
-    las->delete_deleted();
-  }
-
   las->update_header();
+
+  // After the loop: a lasrcloud must stay readable
+  if (failed)
+  {
+    last_error = "some points cannot be reprojected or are too far to be stored with this scale factor";
+    if (transform_z) last_error += ". PROJ may need a geoid grid, see https://cdn.proj.org";
+    return false;
+  }
 
   return true;
 }

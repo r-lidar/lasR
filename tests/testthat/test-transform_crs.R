@@ -40,7 +40,14 @@ test_that("transform_crs fails with an invalid target CRS or without source CRS"
 {
   expect_error(exec(reader() + transform_crs(12) + summarise(), on = f), "EPSG:12")
   expect_error(exec(reader() + transform_crs(5773) + summarise(), on = f), "2D or 3D")
+  expect_error(exec(reader() + transform_crs(4978) + summarise(), on = f), "geocentric")
   expect_error(exec(reader() + transform_crs(4326) + summarise(), on = system.file("extdata", "nocrs.las", package = "lasR")), "have a CRS")
+
+  # The poles are outside the domain of EPSG:3857. The cloud is still readable after the error
+  las <- read_cloud(f)
+  pole <- callback(function(d) { d$Y[70000] <- 90; d }, expose = "xy")
+  expect_error(exec(transform_crs(4326) + pole + transform_crs(3857), on = las), "cannot be reprojected")
+  expect_equal(exec(summarise(), on = las)$npoints, 73403)
 })
 
 test_that("transform_crs gives the reprojected extent to the next stages",
@@ -98,7 +105,7 @@ test_that("transform_crs transforms Z if the target CRS describes the heights",
   # printf "273357.14825 5274359.9785 806.534" | cs2cs -f %.9f EPSG:2949+5773 EPSG:4979
   # 47.607651808 -70.918224658 780.281923426
   ans <- tryCatch(first(reader() + set_crs(mtm7_egm96) + transform_crs(4979), f), error = function(e) e)
-  if (inherits(ans, "error") && grepl("transformation", conditionMessage(ans))) skip("PROJ has no EGM96 geoid grid")
+  if (inherits(ans, "error") && grepl("transformation|geoid grid", conditionMessage(ans))) skip("PROJ has no EGM96 geoid grid")
   expect_lt(max(abs(c(ans$X, ans$Y) - c(-70.918224658, 47.607651808))), 1e-7)
   expect_lt(abs(ans$Z - 780.281923426), 0.001)
 })
@@ -115,6 +122,14 @@ test_that("transform_crs keeps the vertical CRS",
   expect_match(read_crs(out2), "UTM zone 19N.*EGM96 height")
   expect_equal(read_range(out1)[, "Z"], read_range(f)[, "Z"])
   expect_equal(read_range(out2)[, "Z"], read_range(f)[, "Z"])
+
+  # Loaded in memory
+  las <- read_cloud(out1)
+  exec(transform_crs(32619), on = las)
+  expect_match(exec(summarise(), on = las)$crs, "UTM zone 19N.*EGM96 height")
+
+  # The error is the one of the file that cannot be reprojected
+  expect_error(exec(reader() + transform_crs(9707) + summarise(), on = c(out1, f)), "describes the heights")
 })
 
 test_that("transform_crs reprojects each file from its own CRS",

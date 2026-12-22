@@ -261,6 +261,7 @@ bool Engine::parse(const nlohmann::json& json, bool progress)
 
           catalog = std::make_shared<FileCollection>();
           catalog->add_xptr(*las->header);
+          catalog->set_crs(las->header->crs);
         }
         #endif
         else
