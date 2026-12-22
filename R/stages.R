@@ -1197,6 +1197,28 @@ set_crs = function(x)
   stop("Invalid argument")
 }
 
+#' Reproject the point cloud
+#'
+#' Reproject the point cloud in another CRS. Unlike \link{set_crs} the coordinates are modified.
+#' Z is transformed only if the target CRS describes the heights (3D or compound CRS). Otherwise Z
+#' is not modified and the vertical CRS of the point cloud, if any, is kept. Files in different CRS
+#' are each reprojected from their own CRS but cannot be read together with a buffer. Like with
+#' \link{transform_with} and a rotation matrix, the buffer of the next stages is approximate.
+#'
+#' @param crs integer or string. EPSG code or WKT string understood by GDAL
+#' @export
+#' @md
+#' @examples
+#' f <- system.file("extdata", "Topography.las", package="lasR")
+#' pipeline <- reader() + transform_crs(32619) + rasterize(10, "max")
+#' ans <- exec(pipeline, on = f)
+transform_crs = function(crs)
+{
+  if (is.numeric(crs)) { return(.APISTAGES$transform_crs_epsg(crs)) }
+  if (is.character(crs)) { return(.APISTAGES$transform_crs_wkt(crs)) }
+  stop("Invalid argument")
+}
+
 #' Sample the point cloud
 #'
 #' Sample the point cloud, keeping one random point per pixel or per voxel or perform a poisson sampling.

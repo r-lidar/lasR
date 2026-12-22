@@ -546,6 +546,12 @@ PYBIND11_MODULE(pylasr, m) {
       return api::Pipeline(s);
       }, "Set CRS using EPSG code or WKT string", py::arg("crs"));
 
+      m.def("transform_crs", [](py::object crs) -> api::Pipeline {
+      if (py::isinstance<py::int_>(crs)) return api::transform_crs_epsg(crs.cast<int>());
+      if (py::isinstance<py::str>(crs)) return api::transform_crs_wkt(crs.cast<std::string>());
+      throw std::invalid_argument("crs must be either EPSG code (int) or WKT string");
+      }, "Reproject the point cloud using EPSG code or WKT string", py::arg("crs"));
+
     // Stop conditions
     m.def("stop_if_outside", &api::stop_if_outside,
           "Stop processing if outside bounds",

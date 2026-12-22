@@ -36,6 +36,7 @@
 #include "svd.h"
 #include "triangulate.h"
 #include "transformwith.h"
+#include "transformcrs.h"
 #include "writelas.h"
 #include "writecog.h"
 #include "writelax.h"
@@ -82,6 +83,7 @@ bool Engine::parse(const nlohmann::json& json, bool progress)
   double ymin = 0;
   double xmax = 0;
   double ymax = 0;
+  CRS crs;
 
   bool reader = false;
   bool indexer = false;
@@ -126,6 +128,7 @@ bool Engine::parse(const nlohmann::json& json, bool progress)
     {"summarise",            create_instance<LASRsummary>},
     {"svd",                  create_instance<LASRsvd>},
     {"transform_with",       create_instance<LASRtransformwith>},
+    {"transform_crs",        create_instance<LASRtransformcrs>},
     {"triangulate",          create_instance<LASRtriangulate>},
     {"write_cog",            create_instance<LASRcogwriter>},
     {"write_las",            create_instance<LASRlaswriter>},
@@ -258,6 +261,7 @@ bool Engine::parse(const nlohmann::json& json, bool progress)
 
           catalog = std::make_shared<FileCollection>();
           catalog->add_xptr(*las->header);
+          catalog->set_crs(las->header->crs);
         }
         #endif
         else
@@ -265,6 +269,8 @@ bool Engine::parse(const nlohmann::json& json, bool progress)
           last_error = "Internal error: bad build_catalog stage";
           return false;
         }
+
+        crs = catalog->get_crs();
       }
       else if (name == "reader")
       {
@@ -480,6 +486,7 @@ bool Engine::parse(const nlohmann::json& json, bool progress)
         it->set_ncpu(ncpu);
         it->set_verbose(verbose);
         it->set_extent(xmin, ymin, xmax, ymax);
+        it->set_file_collection(catalog.get());
 
         if (stage.contains("connect"))
         {
@@ -493,6 +500,10 @@ bool Engine::parse(const nlohmann::json& json, bool progress)
           last_error = "Invalid parameters in stage " + it->get_name() + ": " + last_error;
           return false;
         }
+
+        // transform_crs needs the CRS in get_extent()
+        it->set_crs(crs);
+        crs = it->get_crs();
 
         it->get_extent(xmin, ymin, xmax, ymax);
 

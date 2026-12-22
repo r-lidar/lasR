@@ -231,6 +231,16 @@ class TestIntegrationWorkflows(unittest.TestCase):
         except Exception as e:
             self.fail(f"Pipeline execution raised an exception: {e}")
 
+    def test_transform_crs(self):
+        """Reproject Topography.las from EPSG:2949. Expected values from gdaltransform"""
+        f = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "inst", "extdata", "Topography.las")
+        xy = []
+        pipeline = pylasr.transform_crs(32619) + pylasr.callback(lambda d: xy.append((d["X"][0], d["Y"][0])), expose="xy", no_las_update=True)
+        pipeline.set_verbose(False)
+        self.assertTrue(pipeline.execute([f])["success"])
+        self.assertAlmostEqual(xy[0][0], 355829.908125, delta=0.001)
+        self.assertAlmostEqual(xy[0][1], 5274476.545107, delta=0.001)
+
 
 class TestErrorHandling(unittest.TestCase):
     """Test error handling and edge cases"""

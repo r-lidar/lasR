@@ -865,3 +865,4 @@ result = pcd_pipeline.execute("input_file.pcd")
 
 ### Coordinate reference systems
 - `set_crs()` - Set coordinate reference system using EPSG codes or WKT
+- `transform_crs()` - Reproject the point cloud using EPSG codes or WKT
