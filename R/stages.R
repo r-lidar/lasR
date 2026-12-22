@@ -1534,10 +1534,10 @@ transform_with = function(stage, operator = "-", store_in_attribute = "", biline
 #' corresponding to the original collection of files.
 #'
 #' `write_las` can write a COPC LAZ file simply by naming the output file with the ".copc.laz" extension.
-#' However, users must be cautious. Writing COPC is not optimized for memory usage and requires two copies
-#' of the point cloud in memory to ensure proper sorting and writing. If the user cannot afford to keep
-#' two copies of the point cloud in RAM, they should use a more specialized writer such as Untwine (PDAL)
-#' or lascopcindex (LAStools).\cr
+#' However, users must be cautious. The default COPC writer is not optimized for memory usage and requires
+#' two copies of the point cloud in memory to ensure proper sorting and writing. If the user cannot afford to
+#' keep two copies of the point cloud in RAM, they can use the experimental writer of `write_copc` or a more
+#' specialized writer such as Untwine (PDAL) or lascopcindex (LAStools).\cr
 #' `write_copc` is a wrapper around `write_las`, with a few extra arguments to control the COPC format.\cr
 #' `write_pcd` cannot merge multiple files into one bigger file yet. It cannot write a subset of the file
 #' either yet.
@@ -1583,11 +1583,16 @@ write_las = function(ofile = paste0(tempdir(), "/*.las"), filter = "", keep_buff
 #' @param density character. Can be 'sparse', 'normal' or 'dense'. It controls the point density per octant.
 #' With 'sparce' each Octree octant is subdivided into 64 x 64 x 64 cells which mean that the density of point
 #' is light. Normal is 128, dense is 256.
-write_copc = function(ofile = paste0(tempdir(), "/*.copc.laz"), filter = "", keep_buffer = FALSE, max_depth = NA, density = "dense")
+#' @param experimental_writer bool. Use an experimental COPC writer that uses less memory. The points are written in
+#' a temporary file next to the output (up to twice the size of the uncompressed points). The first three levels
+#' of the octree stay in memory. The other points use about 512 MB per file (environment variable
+#' `LASR_COPC_MEMORY_BUDGET`, in bytes).
+#' @md
+write_copc = function(ofile = paste0(tempdir(), "/*.copc.laz"), filter = "", keep_buffer = FALSE, max_depth = NA, density = "dense", experimental_writer = FALSE)
 {
   ofile = normalizePath(ofile, mustWork = FALSE)
   if (is.na(max_depth)) max_depth = -1
-  .APISTAGES$write_copc(ofile, filter, keep_buffer, max_depth, density)
+  .APISTAGES$write_copc(ofile, filter, keep_buffer, max_depth, density, experimental_writer)
 }
 
 #' @export

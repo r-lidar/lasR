@@ -451,6 +451,11 @@ class TestWriters(unittest.TestCase):
         )
         self.assertIsInstance(pipeline, pylasr.Pipeline)
 
+    def test_write_copc_experimental(self):
+        """Test write_copc pipeline creation with the experimental writer"""
+        pipeline = pylasr.write_copc("output.copc.laz", experimental_writer=True)
+        self.assertIsInstance(pipeline, pylasr.Pipeline)
+
     def test_write_pcd(self):
         """Test write_pcd pipeline creation"""
         pipeline = pylasr.write_pcd("output.pcd", binary=True)

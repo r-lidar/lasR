@@ -585,7 +585,8 @@ PYBIND11_MODULE(pylasr, m) {
     m.def("write_copc", &api::write_copc,
           "Write COPC file",
           py::arg("ofile"), py::arg("filter") = std::vector<std::string>{""},
-          py::arg("keep_buffer") = false, py::arg("max_depth") = -1, py::arg("density") = "dense");
+          py::arg("keep_buffer") = false, py::arg("max_depth") = -1, py::arg("density") = "dense",
+          py::arg("experimental_writer") = false);
 
     m.def("write_pcd", &api::write_pcd,
           "Write PCD file",

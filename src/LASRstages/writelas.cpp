@@ -5,6 +5,7 @@
 LASRlaswriter::LASRlaswriter()
 {
   lasio = nullptr;
+  experimental = false;
 }
 
 LASRlaswriter::~LASRlaswriter()
@@ -27,6 +28,7 @@ bool LASRlaswriter::set_parameters(const nlohmann::json& stage)
   copc_depth = stage.value("max_depth", -1);
   version_minor = stage.value("version", 0xFF); // 0xFF auto-detect
   point_format = stage.value("pdrf", 0xFF);
+  experimental = stage.value("experimental_writer", false);
 
   if (version_minor != 0xFF && version_minor > 4)
   {
@@ -166,6 +168,7 @@ bool LASRlaswriter::set_header(Header*& header)
     lasio->init(&h);
     lasio->set_copc_max_depth(copc_depth);
     lasio->set_copc_density(copc_density);
+    lasio->set_copc_experimental(experimental);
   }
   catch (const std::exception& e)
   {

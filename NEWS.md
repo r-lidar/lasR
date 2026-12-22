@@ -1,3 +1,8 @@
+# lasR 0.24
+
+- New: `write_copc()` gains a parameter `experimental_writer` to write COPC files with less memory.
+- Fix: an error is thrown if a LAS/LAZ file cannot be written because the disk is full.
+
 # lasR 0.23
 
 - New: output file names of all stages accept tags, replaced for each chunk: `{CHUNKNAME}` (equivalent to `*`), `{XCENTER}`, `{YCENTER}`, `{XMIN}`, `{XMAX}`, `{YMIN}`, `{YMAX}`, e.g. `write_las("folder/{XCENTER}_{YCENTER}.las")` or `rasterize(1, "max", ofile = "folder/{XMIN}_{YMIN}_chm.tif")`. #97

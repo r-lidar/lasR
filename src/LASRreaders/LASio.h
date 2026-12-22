@@ -64,6 +64,7 @@ public:
   void reset_accessor() override;
   void set_copc_max_depth(int depth);
   void set_copc_density(int density);
+  void set_copc_experimental(bool experimental) { copc_experimental = experimental; }
   int64_t p_count() override;
   bool seek(int64_t index);
   std::vector<uint64_t> chunk_starts();
@@ -101,6 +102,7 @@ private:
 
   int copc_depth;
   int copc_density;
+  bool copc_experimental;
 
   // Parallel decoding: started by the first read_point(), which gives the schema of the points
   void start_parallel(const AttributeSchema* schema);

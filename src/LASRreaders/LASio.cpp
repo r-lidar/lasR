@@ -1,5 +1,6 @@
 #include "LASio.h"
 #include "LAZblocks.h"
+#include "COPCwriter.h"
 
 #include <algorithm>
 #include "lasreader.hpp"
@@ -70,6 +71,7 @@ LASio::LASio()
 
   copc_depth = -1;
   copc_density = 256;
+  copc_experimental = false;
 }
 
 LASio::~LASio()
@@ -185,7 +187,16 @@ void LASio::create(const std::string& file)
 
   laswriteopener = new LASwriteOpener;
   laswriteopener->set_file_name(file.c_str());
-  laswriter = laswriteopener->open(lasheader);
+
+  if (copc_experimental && laswriteopener->get_format() == LAS_TOOLS_FORMAT_COPC)
+  {
+    COPCwriter* copcwriter = new COPCwriter;
+    if (copcwriter->open(file.c_str(), lasheader)) laswriter = copcwriter; else delete copcwriter;
+  }
+  else
+  {
+    laswriter = laswriteopener->open(lasheader);
+  }
 
   if (!laswriter)
     throw std::runtime_error("LASlib internal error. Cannot open LASwriter."); // # nocov

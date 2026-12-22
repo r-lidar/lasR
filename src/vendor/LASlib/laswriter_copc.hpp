@@ -71,10 +71,10 @@ public:
   LASwriterCOPC();
   ~LASwriterCOPC();
 
-private:
+protected:
   BOOL make_copc_header(const LASheader* header);
 
-private:
+protected:
   // stores point in memory to delay write
   LASpoint* point;
   LASheader* header;
