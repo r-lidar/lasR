@@ -53,9 +53,9 @@ on the attributes of the point cloud.}
 With 'sparce' each Octree octant is subdivided into 64 x 64 x 64 cells which mean that the density of point
 is light. Normal is 128, dense is 256.}
 
-\item{experimental_writer}{bool. Use an experimental COPC writer whose memory usage does not depend on the
-number of points. The first three levels of the octree stay in memory. The other points are written in a
-temporary file next to the output when they use more than 512 MB (environment variable
+\item{experimental_writer}{bool. Use an experimental COPC writer that uses less memory. The points are written in
+a temporary file next to the output (up to twice the size of the uncompressed points). The first three levels
+of the octree stay in memory. The other points use about 512 MB per file (environment variable
 \code{LASR_COPC_MEMORY_BUDGET}, in bytes).}
 
 \item{binary}{boolean. Write binary or ascii PCD files.}

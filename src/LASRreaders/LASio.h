@@ -103,8 +103,6 @@ private:
   int copc_depth;
   int copc_density;
   bool copc_experimental;
-  double copc_bbox[6];    // expected bounding box and number of points (experimental COPC writer)
-  uint64_t copc_npoints;
 
   // Parallel decoding: started by the first read_point(), which gives the schema of the points
   void start_parallel(const AttributeSchema* schema);

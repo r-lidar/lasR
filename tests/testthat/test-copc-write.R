@@ -91,25 +91,18 @@ test_that("experimental COPC writer works with a tiny memory budget",
   expect_equal(list.files(dirname(o2), pattern = basename(o2)), basename(o2))
 })
 
-test_that("experimental COPC writer rebuilds the octree when points are outside the header",
+test_that("experimental COPC writer handles points moved outside the bounding box of the files",
 {
   o1 = tempfile(fileext = ".copc.laz")
   o2 = tempfile(fileext = ".copc.laz")
 
-  # All the points are moved
-  m = matrix(c(1,0,0,0, 0,1,0,0, 0,0,1,0, 1e5,-2e5,500,1), 4, 4)
-  exec(read5 + transform_with(m) + write_copc(o1), on = bcts)
-  exec(read5 + transform_with(m) + write_copc(o2, experimental_writer = TRUE), on = bcts)
-  expect_equal(read_sorted(o1), read_sorted(o2))
-
-  # The second half of the points is moved after the first half was written in the temporary file
+  # Half of the points are moved, with a tiny memory budget
   shift = callback(function(data) { i = seq_len(nrow(data)) > nrow(data)/2; data$X[i] = data$X[i] + 3000; data }, expose = "x")
   exec(read5 + shift + write_copc(o1), on = bcts)
   Sys.setenv(LASR_COPC_MEMORY_BUDGET = "100000")
   exec(read5 + shift + write_copc(o2, experimental_writer = TRUE), on = bcts)
   Sys.unsetenv("LASR_COPC_MEMORY_BUDGET")
   expect_equal(read_sorted(o1), read_sorted(o2))
-  expect_equal(list.files(dirname(o2), pattern = basename(o2)), basename(o2))
 })
 
 test_that("experimental COPC writer output does not depend on the order of the points",

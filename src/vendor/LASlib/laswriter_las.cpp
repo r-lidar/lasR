@@ -1489,8 +1489,10 @@ I64 LASwriterLAS::close(BOOL update_npoints)
 
   if (file)
   {
-    fclose(file);
+    BOOL failed = ferror(file) != 0;
+    if (fclose(file) != 0) failed = TRUE;
     file = 0;
+    if (failed) laserror("cannot write the file, the disk may be full");
   }
 
   npoints = p_count;

@@ -16,7 +16,6 @@ public:
   bool set_output_file(const std::string& file) override;
   bool process(Point*& p) override;
   bool process(PointCloud*& las) override;
-  bool process(FileCollection*& ctg) override;
   bool is_streamable() const override { return true; };
   void clear(bool last) override;
   bool set_parameters(const nlohmann::json&) override;
@@ -35,8 +34,6 @@ private:
   unsigned char version_minor;
   unsigned char point_format;
   bool experimental;
-  double extent[4];
-  uint64_t ctg_npoints;
   std::vector<AttributeAccessor> core_accessors;
 
   LASio* lasio;

@@ -190,7 +190,7 @@ void LASio::create(const std::string& file)
 
   if (copc_experimental && laswriteopener->get_format() == LAS_TOOLS_FORMAT_COPC)
   {
-    COPCwriter* copcwriter = new COPCwriter(copc_bbox[0], copc_bbox[1], copc_bbox[2], copc_bbox[3], copc_bbox[4], copc_bbox[5], copc_npoints);
+    COPCwriter* copcwriter = new COPCwriter;
     if (copcwriter->open(file.c_str(), lasheader)) laswriter = copcwriter; else delete copcwriter;
   }
   else
@@ -532,9 +532,6 @@ void LASio::init(const Header* header)
   lasheader->y_offset             = header->schema.attributes[AttributeCore::Y].value_offset;
   lasheader->z_offset             = header->schema.attributes[AttributeCore::Z].value_offset;
   lasheader->number_of_point_records = 0;
-  copc_bbox[0] = header->min_x; copc_bbox[1] = header->min_y; copc_bbox[2] = header->min_z;
-  copc_bbox[3] = header->max_x; copc_bbox[4] = header->max_y; copc_bbox[5] = header->max_z;
-  copc_npoints = header->number_of_point_records;
   /*lasheader->min_x                = xmin;
   lasheader->min_y                = ymin;
   lasheader->max_x                = xmax;

@@ -1,13 +1,11 @@
 #include "writelas.h"
 
 #include "LASio.h"
-#include "FileCollection.h"
 
 LASRlaswriter::LASRlaswriter()
 {
   lasio = nullptr;
   experimental = false;
-  ctg_npoints = 0;
 }
 
 LASRlaswriter::~LASRlaswriter()
@@ -31,9 +29,6 @@ bool LASRlaswriter::set_parameters(const nlohmann::json& stage)
   version_minor = stage.value("version", 0xFF); // 0xFF auto-detect
   point_format = stage.value("pdrf", 0xFF);
   experimental = stage.value("experimental_writer", false);
-
-  // Extent of the point cloud once processed by the previous stages
-  extent[0] = xmin; extent[1] = ymin; extent[2] = xmax; extent[3] = ymax;
 
   if (version_minor != 0xFF && version_minor > 4)
   {
@@ -149,12 +144,6 @@ bool LASRlaswriter::process(PointCloud*& las)
   return true;
 }
 
-bool LASRlaswriter::process(FileCollection*& ctg)
-{
-  ctg_npoints = ctg->get_npoints();
-  return true;
-}
-
 bool LASRlaswriter::set_header(Header*& header)
 {
   // We are receiving a new header because a reader start reading a new file
@@ -172,14 +161,6 @@ bool LASRlaswriter::set_header(Header*& header)
   h.signature = "LASF";
   h.point_data_format = point_format;
   h.version_minor = version_minor;
-
-  // Where the experimental COPC writer expects the points: in the chunk or, if everything is
-  // written in one file, in the extent. The previous stages may have moved them.
-  h.min_x = merged ? extent[0] : xmin;
-  h.min_y = merged ? extent[1] : ymin;
-  h.max_x = merged ? extent[2] : xmax;
-  h.max_y = merged ? extent[3] : ymax;
-  if (merged && ctg_npoints > 0) h.number_of_point_records = ctg_npoints;
 
   try
   {

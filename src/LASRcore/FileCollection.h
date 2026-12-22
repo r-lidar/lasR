@@ -53,7 +53,6 @@ public:
   double get_ymin() const { return ymin; };
   double get_xmax() const { return xmax; };
   double get_ymax() const { return ymax; };
-  uint64_t get_npoints() const;
   void set_crs(const CRS& crs) { this->crs = crs; };
   CRS get_crs() const { return crs; };
   const std::vector<std::filesystem::path>& get_files() const;

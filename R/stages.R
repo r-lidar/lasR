@@ -1583,9 +1583,9 @@ write_las = function(ofile = paste0(tempdir(), "/*.las"), filter = "", keep_buff
 #' @param density character. Can be 'sparse', 'normal' or 'dense'. It controls the point density per octant.
 #' With 'sparce' each Octree octant is subdivided into 64 x 64 x 64 cells which mean that the density of point
 #' is light. Normal is 128, dense is 256.
-#' @param experimental_writer bool. Use an experimental COPC writer whose memory usage does not depend on the
-#' number of points. The first three levels of the octree stay in memory. The other points are written in a
-#' temporary file next to the output when they use more than 512 MB (environment variable
+#' @param experimental_writer bool. Use an experimental COPC writer that uses less memory. The points are written in
+#' a temporary file next to the output (up to twice the size of the uncompressed points). The first three levels
+#' of the octree stay in memory. The other points use about 512 MB per file (environment variable
 #' `LASR_COPC_MEMORY_BUDGET`, in bytes).
 #' @md
 write_copc = function(ofile = paste0(tempdir(), "/*.copc.laz"), filter = "", keep_buffer = FALSE, max_depth = NA, density = "dense", experimental_writer = FALSE)

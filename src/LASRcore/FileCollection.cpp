@@ -657,16 +657,6 @@ void FileCollection::add_xptr(Header header)
 }
 #endif
 
-uint64_t FileCollection::get_npoints() const
-{
-  uint64_t n = 0;
-  for (size_t i = 0 ; i < headers.size() ; i++)
-  {
-    if (!noprocess[i]) n += headers[i].number_of_point_records;
-  }
-  return n;
-}
-
 bool FileCollection::add_header(const Header& header, bool noprocess)
 {
   headers.push_back(header);

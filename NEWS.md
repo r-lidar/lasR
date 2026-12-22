@@ -1,6 +1,7 @@
 # lasR 0.24
 
-- New: `write_copc()` gains a parameter `experimental_writer` to write COPC files with bounded memory.
+- New: `write_copc()` gains a parameter `experimental_writer` to write COPC files with less memory.
+- Fix: an error is thrown if a LAS/LAZ file cannot be written because the disk is full.
 
 # lasR 0.23
 
