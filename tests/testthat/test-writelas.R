@@ -122,3 +122,33 @@ test_that("writelas replaces tags in the file name",
   expect_length(u, 9)
   expect_equal(basename(u), paste0("Topography_", 0:8, "_tile.las"))
 })
+
+test_that("writelas controls the precision",
+{
+  f = system.file("extdata", "Topography.las", package="lasR")
+  o = tempfile(fileext = ".las")
+  exec(write_las(o, precision = 0.05), on = f)
+
+  # Scale factors are stored at byte 131 of the header
+  con = file(o, "rb")
+  seek(con, 131)
+  scale = readBin(con, "double", 3, endian = "little")
+  close(con)
+
+  expect_equal(scale, rep(0.05, 3))
+  expect_lte(max(abs(read_las(o)$X - read_las(f)$X)), 0.025 + 1e-6)
+  expect_error(write_las(precision = 0.03), "Invalid argument 'precision'")
+})
+
+test_that("writelas handles precisions that do not fit in 32 bits with the original offset",
+{
+  # The offset is 0 and X = 885000
+  f = system.file("extdata", "bcts", package="lasR")
+  f = list.files(f, pattern = "(?i)\\.la(s|z)$", full.names = TRUE)[1]
+  o = tempfile(fileext = ".las")
+
+  exec(write_las(o, precision = 0.0001), on = f)
+  expect_equal(read_las(o)$X, read_las(f)$X, tolerance = 1e-10)
+
+  expect_error(exec(write_las(o, precision = 1e-8), on = f), "cannot be stored on 32 bits")
+})

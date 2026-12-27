@@ -1555,6 +1555,7 @@ transform_with = function(stage, operator = "-", store_in_attribute = "", biline
 #' on the attributes of the point cloud. It writes either LAS 1.2 or LAS 1.4
 #' @param pdrf integer. LAS point data record format. NULL or NA means it is auto-detected based
 #' on the attributes of the point cloud.
+#' @param precision numeric. Precision of the coordinates, i.e. the scale factor of the X, Y and Z coordinates.
 #' @template param-filter
 #'
 #' @examples
@@ -1567,14 +1568,16 @@ transform_with = function(stage, operator = "-", store_in_attribute = "", biline
 #' @export
 #' @md
 #' @rdname write
-write_las = function(ofile = paste0(tempdir(), "/*.las"), filter = "", keep_buffer = FALSE, version = NULL, pdrf = NULL)
+write_las = function(ofile = paste0(tempdir(), "/*.las"), filter = "", keep_buffer = FALSE, version = NULL, pdrf = NULL, precision = NULL)
 {
   validate_filter(filter)
   if (is.null(version)) version = 0xFF
   if (is.null(pdrf)) pdrf = 0xFF
+  if (is.null(precision)) precision = 0
   if (is.na(version)) version = 0xFF
   if (is.na(pdrf)) pdrf = 0xFF
-  return(.APISTAGES$write_las(ofile, filter, keep_buffer, version, pdrf))
+  if (is.na(precision)) precision = 0
+  return(.APISTAGES$write_las(ofile, filter, keep_buffer, version, pdrf, precision))
 }
 
 #' @export

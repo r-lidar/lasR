@@ -27,6 +27,7 @@ bool LASRlaswriter::set_parameters(const nlohmann::json& stage)
   copc_depth = stage.value("max_depth", -1);
   version_minor = stage.value("version", 0xFF); // 0xFF auto-detect
   point_format = stage.value("pdrf", 0xFF);
+  precision = stage.value("precision", 0.0); // 0 auto
 
   if (version_minor != 0xFF && version_minor > 4)
   {
@@ -37,6 +38,12 @@ bool LASRlaswriter::set_parameters(const nlohmann::json& stage)
   if (point_format != 0xFF && point_format > 10)
   {
     last_error = "Invalid point data format for LAS format";
+    return false;
+  }
+
+  if (precision < 0)
+  {
+    last_error = "Invalid precision for LAS format";
     return false;
   }
 
@@ -113,7 +120,11 @@ bool LASRlaswriter::process(Point*& p)
        }
        }*/
 
-      lasio->write_point(p);
+      if (!lasio->write_point(p) && precision > 0)
+      {
+        last_error = "coordinates cannot be stored on 32 bits with this precision";
+        return false;
+      }
     }
   }
 
@@ -159,6 +170,21 @@ bool LASRlaswriter::set_header(Header*& header)
   h.signature = "LASF";
   h.point_data_format = point_format;
   h.version_minor = version_minor;
+
+  if (precision > 0)
+  {
+    const double min[3] = {h.min_x, h.min_y, h.min_z};
+    const double max[3] = {h.max_x, h.max_y, h.max_z};
+    for (int i = 0 ; i < 3 ; i++)
+    {
+      Attribute& attr = h.schema.attributes[AttributeCore::X + i];
+      attr.scale_factor = precision;
+
+      // Coordinates are stored on 32 bits. Move the offset if they are too far from it for this precision
+      double dist = std::max(std::fabs(min[i] - attr.value_offset), std::fabs(max[i] - attr.value_offset));
+      if (dist/precision > INT32_MAX/2) attr.value_offset = std::round((min[i] + max[i])/2);
+    }
+  }
 
   try
   {

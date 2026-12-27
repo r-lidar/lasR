@@ -440,6 +440,15 @@ class TestWriters(unittest.TestCase):
         pipeline = pylasr.write_las("output.las", filter=[""], keep_buffer=False)
         self.assertIsInstance(pipeline, pylasr.Pipeline)
 
+    def test_write_las_precision(self):
+        """Test write_las precision argument"""
+        for precision in (0, 0.1, 0.05, 0.025, 0.01, 0.0025, 0.001):
+            pipeline = pylasr.write_las("output.las", precision=precision)
+            self.assertIsInstance(pipeline, pylasr.Pipeline)
+        for precision in (-0.01, 0.03, 10):
+            with self.assertRaises(ValueError):
+                pylasr.write_las("output.las", precision=precision)
+
     def test_write_copc(self):
         """Test write_copc pipeline creation"""
         pipeline = pylasr.write_copc(

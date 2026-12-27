@@ -33,6 +33,7 @@ private:
   short copc_depth;
   unsigned char version_minor;
   unsigned char point_format;
+  double precision;
   std::vector<AttributeAccessor> core_accessors;
 
   LASio* lasio;

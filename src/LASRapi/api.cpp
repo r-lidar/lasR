@@ -559,7 +559,7 @@ Pipeline transform_with(std::string connect_uid, std::string operation, std::str
   return Pipeline(s);
 }
 
-Pipeline write_las(std::string ofile, std::vector<std::string> filter, bool keep_buffer, unsigned char version, unsigned char pdrf)
+Pipeline write_las(std::string ofile, std::vector<std::string> filter, bool keep_buffer, unsigned char version, unsigned char pdrf, double precision)
 {
   Stage s("write_las");
   s.set("output", ofile);
@@ -590,6 +590,17 @@ Pipeline write_las(std::string ofile, std::vector<std::string> filter, bool keep
 
     if ((pdrf >= 2) && (version < 2))
       throw std::invalid_argument("Invalid argument pdrf > 1 is not compatible with version < 2");
+  }
+
+  if (precision != 0)
+  {
+    // Valid precisions are 1, 2.5 or 5 times a power of 10
+    double m = precision;
+    while (m > 0 && m < 1 - 1e-9) m *= 10;
+    if (!(precision <= 1) || (std::fabs(m - 1) > 1e-9 && std::fabs(m - 2.5) > 1e-9 && std::fabs(m - 5) > 1e-9))
+      throw std::invalid_argument("Invalid argument 'precision'. Valid precisions are 0 (auto), 0.1, 0.05, 0.025, 0.01, 0.005, 0.0025, 0.001 and so on");
+
+    s.set("precision", precision);
   }
 
   return Pipeline(s);

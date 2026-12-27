@@ -685,9 +685,13 @@ void LASio::start_parallel(const AttributeSchema* schema)
 
 bool LASio::write_point(Point* p)
 {
-  point->set_x(p->get_x());
-  point->set_y(p->get_y());
-  point->set_z(p->get_z());
+  // false if a coordinate does not fit in a 32 bits integer with the scale and offset of the file
+  bool fits;
+  fits = point->set_x(p->get_x());
+  fits = point->set_y(p->get_y()) && fits;
+  fits = point->set_z(p->get_z()) && fits;
+  if (!fits) return false;
+
   point->set_intensity(intensity(p));
   point->set_return_number(returnnumber(p));
   point->set_number_of_returns(numberofreturns(p));

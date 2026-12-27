@@ -568,19 +568,21 @@ PYBIND11_MODULE(pylasr, m) {
              std::vector<std::string> filter = {""},
              bool keep_buffer = false,
              std::optional<unsigned char> version = std::nullopt,
-             std::optional<unsigned char> pdrf = std::nullopt)
+             std::optional<unsigned char> pdrf = std::nullopt,
+             double precision = 0)
           {
               unsigned char v = version.has_value() ? version.value() : 0xFF;
               unsigned char p = pdrf.has_value() ? pdrf.value() : 0xFF;
 
-              return api::write_las(ofile, filter, keep_buffer, v, p);
+              return api::write_las(ofile, filter, keep_buffer, v, p, precision);
           },
-          "Write LAS/LAZ file",
+          "Write LAS/LAZ file. 'precision' is the scale factor of the coordinates (e.g. 0.01 or 0.0025), 0 to keep the one of the point cloud",
           py::arg("ofile"),
           py::arg("filter") = std::vector<std::string>{""},
           py::arg("keep_buffer") = false,
           py::arg("version") = py::none(),
-          py::arg("pdrf") = py::none());
+          py::arg("pdrf") = py::none(),
+          py::arg("precision") = 0.0);
 
     m.def("write_copc", &api::write_copc,
           "Write COPC file",

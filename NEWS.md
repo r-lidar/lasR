@@ -1,3 +1,7 @@
+# lasR 0.24
+
+- New: `write_las()` gains a parameter `precision` to control the scale factor of the coordinates written in the file, e.g. `write_las(precision = 0.01)`. The default (`NULL`) preserves the scale factors of the point cloud.
+
 # lasR 0.23
 
 - New: output file names of all stages accept tags, replaced for each chunk: `{CHUNKNAME}` (equivalent to `*`), `{XCENTER}`, `{YCENTER}`, `{XMIN}`, `{XMAX}`, `{YMIN}`, `{YMAX}`, e.g. `write_las("folder/{XCENTER}_{YCENTER}.las")` or `rasterize(1, "max", ofile = "folder/{XMIN}_{YMIN}_chm.tif")`. #97

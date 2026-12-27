@@ -11,7 +11,8 @@ write_las(
   filter = "",
   keep_buffer = FALSE,
   version = NULL,
-  pdrf = NULL
+  pdrf = NULL,
+  precision = NULL
 )
 
 write_copc(
@@ -45,6 +46,8 @@ on the attributes of the point cloud. It writes either LAS 1.2 or LAS 1.4}
 
 \item{pdrf}{integer. LAS point data record format. NULL or NA means it is auto-detected based
 on the attributes of the point cloud.}
+
+\item{precision}{numeric. Precision of the coordinates, i.e. the scale factor of the X, Y and Z coordinates.}
 
 \item{max_depth}{integer. Maximum depth of the hierarchy. Default is NA meaning that is auto computes}
 
