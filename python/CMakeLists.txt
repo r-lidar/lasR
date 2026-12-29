@@ -192,7 +192,6 @@ pybind11_add_module(pylasr
   ${LASR_SOURCE_DIR}/src/LASRcore/print.cpp
   ${LASR_SOURCE_DIR}/src/LASRcore/DrawflowParser.cpp
   ${LASR_SOURCE_DIR}/src/LASRcore/PointCloud.cpp
-  ${LASR_SOURCE_DIR}/src/LASRcore/COPCwriter.cpp
   ${LASR_SOURCE_DIR}/src/LASRcore/CRS.cpp
   ${LASR_SOURCE_DIR}/src/LASRcore/FileCollection.cpp
   ${LASR_SOURCE_DIR}/src/LASRcore/Shape.cpp
@@ -215,6 +214,7 @@ pybind11_add_module(pylasr
   ${LASR_SOURCE_DIR}/src/LASRreaders/Header.cpp
   ${LASR_SOURCE_DIR}/src/LASRreaders/PointSchema.cpp
   ${LASR_SOURCE_DIR}/src/LASRreaders/LASio.cpp
+  ${LASR_SOURCE_DIR}/src/LASRreaders/COPCwriter.cpp
   ${LASR_SOURCE_DIR}/src/LASRreaders/LAZblocks.cpp
   ${LASR_SOURCE_DIR}/src/LASRreaders/PCDio.cpp
   ${LASR_SOURCE_DIR}/src/LASRreaders/EPTio.cpp
